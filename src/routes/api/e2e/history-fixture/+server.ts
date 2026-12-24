@@ -6,6 +6,7 @@
  */
 import { and, eq } from 'drizzle-orm';
 import { error, json, type RequestHandler } from '@sveltejs/kit';
+import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import { findAccountByPassword } from '$lib/server/db/accounts';
 import { createConversation, getConversation, getMessageById } from '$lib/server/db/conversations';
@@ -30,6 +31,7 @@ function parseBody(value: unknown): FixtureBody {
 }
 
 async function authorize(body: FixtureBody) {
+	if (!dev) throw error(404, 'not found');
 	const secret = env.E2E_SECRET ?? '';
 	if (!secret || body.secret !== secret) throw error(403, 'forbidden');
 	if (!body.password || body.password.length < 8) throw error(400, 'password too short');

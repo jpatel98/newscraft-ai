@@ -1,6 +1,6 @@
 <script lang="ts">
 	let { form } = $props<{
-		form?: { error?: string };
+		form?: { error?: string; expired?: boolean };
 	}>();
 	let pwInput: HTMLInputElement | undefined;
 	$effect(() => {
@@ -14,7 +14,7 @@
 
 <div class="page page--centered">
 	<form method="post" class="card" autocomplete="off">
-		<div class="card__eyebrow">NewsCraft · Account setup</div>
+		<div class="card__eyebrow">NewsCraft · New password</div>
 		<h1 class="card__title">Set your password.</h1>
 
 		<div class="field">
@@ -49,7 +49,8 @@
 		</button>
 
 		{#if form?.error}
-			<div class="field__error">{form.error}</div>
+			<div class="field__error" role="alert">{form.error}</div>
+			{#if form.expired}<a class="auth-link" href="/forgot">Get a new link</a>{/if}
 		{/if}
 	</form>
 </div>

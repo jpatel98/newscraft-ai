@@ -102,7 +102,7 @@ try {
   const baseline = ["BEGIN;", "DO $roles$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon; END IF; IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated; END IF; IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'newscraft_app') THEN CREATE ROLE newscraft_app LOGIN BYPASSRLS; END IF; END $roles$;",
     "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO newscraft_app;",
     "CREATE TABLE newscraft_schema_migrations (version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now());"];
-  for (const version of MIGRATION_VERSIONS.filter(item => item !== '0027_project_evidence')) {
+  for (const version of MIGRATION_VERSIONS.slice(0, MIGRATION_VERSIONS.indexOf('0027_project_evidence'))) {
     baseline.push(await readFile(path.join(root, 'drizzle', version + '.sql'), 'utf8'));
     baseline.push("INSERT INTO newscraft_schema_migrations (version) VALUES ('" + version + "');");
   }

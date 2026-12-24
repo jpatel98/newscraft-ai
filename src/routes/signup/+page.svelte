@@ -3,9 +3,9 @@
 		data: Record<string, never>;
 		form?: { error?: string; message?: string; name?: string; email?: string };
 	}>();
-	let pwInput: HTMLInputElement | undefined;
+	let nameInput: HTMLInputElement | undefined;
 	$effect(() => {
-		pwInput?.focus();
+		nameInput?.focus();
 	});
 </script>
 
@@ -31,6 +31,7 @@
 				autocomplete="name"
 				maxlength={80}
 				value={form?.name ?? ''}
+				bind:this={nameInput}
 				required
 			/>
 		</div>
@@ -58,7 +59,6 @@
 				autocomplete="new-password"
 				minlength={8}
 				aria-describedby="signup-note"
-				bind:this={pwInput}
 				required
 			/>
 		</div>

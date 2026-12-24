@@ -124,6 +124,8 @@ export const supabaseAuth: AuthBackend = {
             }
         } finally { clearAuthCookies(cookies); }
     },
+    async startPasswordReset() { throw error(501, 'Password reset is not available with this sign-in provider.'); },
+    async finishPasswordReset() { throw error(501, 'Password reset is not available with this sign-in provider.'); },
     async changePassword(user, current, next, cookies) {
         const client = createAuthClient();
         const result = await client.auth.signInWithPassword({ email: user.email, password: current });

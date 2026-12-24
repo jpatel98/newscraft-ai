@@ -224,7 +224,7 @@ export async function saveMissionConfig(
 	const orgId = await ensureDefaultOrganizationForAccount(accountId);
 	try {
 		await db.transaction(async (tx: any) => {
-			await tx.insert(missions)
+			const saved = await tx.insert(missions)
 				.values({
 					id,
 					accountId,
@@ -244,7 +244,6 @@ export async function saveMissionConfig(
 					target: missions.id,
 					set: {
 						name: options.name?.trim() || id,
-						accountId,
 						orgId,
 						description: options.description?.trim() || '',
 						prompt: basePrompt,
@@ -253,8 +252,11 @@ export async function saveMissionConfig(
 						deliveryTarget: options.deliveryTarget?.trim() || 'database',
 						outputFormat: options.outputFormat?.trim() || 'markdown',
 						updatedAt: now
-					}
-				});
+					},
+					setWhere: eq(missions.accountId, accountId)
+				})
+				.returning({ id: missions.id });
+			if (saved.length === 0) throw new Error('Mission not found');
 
 			await tx.delete(missionSources).where(eq(missionSources.missionId, id));
 

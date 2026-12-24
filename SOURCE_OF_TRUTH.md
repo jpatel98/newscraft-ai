@@ -263,7 +263,8 @@ These are the UI routes represented by the current `src/routes` pages. Dynamic p
 | `/login` | Password sign-in. | [`src/routes/login/+page.svelte`](src/routes/login/+page.svelte#L12-L66), [`src/routes/login/+page.server.ts`](src/routes/login/+page.server.ts#L1-L56) |
 | `/signup` | Account creation. | [`src/routes/signup/+page.svelte`](src/routes/signup/+page.svelte#L12-L89), [`src/routes/signup/+page.server.ts`](src/routes/signup/+page.server.ts#L1-L63) |
 | `/setup` | First-account setup. | [`src/routes/setup/+page.svelte`](src/routes/setup/+page.svelte#L14-L73), [`src/routes/setup/+page.server.ts`](src/routes/setup/+page.server.ts#L1-L67) |
-| `/account-setup/:token` | One-time account password setup. | [`src/routes/account-setup/[token]/+page.svelte`](<src/routes/account-setup/[token]/+page.svelte#L1-L55>), [`src/routes/account-setup/[token]/+page.server.ts`](<src/routes/account-setup/[token]/+page.server.ts#L1-L39>) |
+| `/forgot` | Emails a one-time password reset link. Needs `RESEND_API_KEY` and `NEWSCRAFT_EMAIL_FROM`; without them the page says reset is not set up. | [`src/routes/forgot/+page.server.ts`](src/routes/forgot/+page.server.ts) |
+| `/account-setup/:token` | Choose a new password from that link, once, within an hour. Signs out every other device. | [`src/routes/account-setup/[token]/+page.server.ts`](<src/routes/account-setup/[token]/+page.server.ts>) |
 | `/settings` | Accounts, newsroom profile, password, export, sessions, and data controls. | [`src/routes/settings/+page.svelte`](src/routes/settings/+page.svelte#L276-L600), [`src/routes/settings/+page.server.ts`](src/routes/settings/+page.server.ts#L1-L28) |
 | `/logout` | Server-side session logout endpoint used by the app shell. | [`src/routes/logout/+server.ts`](src/routes/logout/+server.ts#L1-L10) |
 

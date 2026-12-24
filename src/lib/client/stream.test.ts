@@ -82,6 +82,15 @@ describe('streamChat error contract', () => {
 		expect(streamFailureDiagnostic(caught)).toContain('Provider gateway failed');
 	});
 
+	it('shows the reason and stops when the app refuses over a usage limit', async () => {
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+			new Response('{"message":"You have reached the limit of 200 questions a day."}', { status: 429 })
+		));
+		const caught = await streamChat({ conversation_id: 'convo_1', content: 'What changed?' }, { onDelta: vi.fn() }).catch((error) => error);
+		expect(streamFailureMessage(caught)).toBe('You have reached the limit of 200 questions a day.');
+		expect(shouldReconnectDurableRun(caught)).toBe(false);
+	});
+
 	it('wraps fetch failures without exposing stack-like text publicly', async () => {
 		vi.stubGlobal(
 			'fetch',
@@ -474,6 +483,7 @@ describe('durable reconnect classification', () => {
 
 	it('does not reconnect an account error or a terminal run failure', () => {
 		expect(shouldReconnectDurableRun(new ChatStreamError('stream 403: forbidden'))).toBe(false);
+		expect(shouldReconnectDurableRun(new ChatStreamError('stream 429: busy'))).toBe(true);
 		expect(shouldReconnectDurableRun(new ChatStreamError('durable run failed: synthesis failed'))).toBe(false);
 	});
 });

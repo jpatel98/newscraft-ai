@@ -7,6 +7,7 @@
  */
 import { eq } from 'drizzle-orm';
 import { error, json, type RequestHandler } from '@sveltejs/kit';
+import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import { findAccountByPassword } from '$lib/server/db/accounts';
 import { createConversation, getConversation } from '$lib/server/db/conversations';
@@ -28,6 +29,7 @@ type FixtureBody = {
 };
 
 export const POST: RequestHandler = async ({ request }) => {
+	if (!dev) throw error(404, 'not found');
 	const secret = env.E2E_SECRET ?? '';
 	const body = (await request.json().catch(() => null)) as FixtureBody | null;
 	if (!body || typeof body !== 'object') throw error(400, 'invalid json');

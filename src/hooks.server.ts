@@ -4,7 +4,7 @@ import { authenticateRequest } from '$lib/server/auth/backend';
 import { newId } from '$lib/utils/id';
 import { measureRequest, serverTimingHeader } from '$lib/server/request-timing';
 
-const PUBLIC_PATHS = new Set(['/login', '/signup', '/setup', '/auth/callback']);
+const PUBLIC_PATHS = new Set(['/login', '/signup', '/forgot', '/setup', '/auth/callback']);
 // /api/e2e is only active when E2E_SECRET is set (dev/test only); it self-
 // authenticates via the secret so it must be reachable without a session.
 const PUBLIC_PREFIXES = [
@@ -56,7 +56,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		const dest = path === '/' ? '/' : path + event.url.search;
 		throw redirect(303, `/login?next=${encodeURIComponent(dest)}`);
 	}
-	if (event.locals.user && (path === '/login' || path === '/signup')) {
+	if (event.locals.user && (path === '/login' || path === '/signup' || path === '/forgot')) {
 		throw redirect(303, '/');
 	}
 

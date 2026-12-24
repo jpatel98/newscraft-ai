@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { count, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { hashPassword, verifyHash } from '$lib/server/auth/password';
 import { newId } from '$lib/utils/id';
 import { db, ensureDefaultOrganizationForAccount } from './index';
@@ -160,11 +160,11 @@ export async function createPasswordOnlyInvite(): Promise<{
 	return { account: row, token, expiresAt };
 }
 
-export async function createPasswordSetupToken(accountId: string): Promise<{ token: string; expiresAt: number } | null> {
+export async function createPasswordSetupToken(accountId: string, ttlMs = SETUP_TOKEN_TTL_MS): Promise<{ token: string; expiresAt: number } | null> {
 	const account = await getAccount(accountId);
 	if (!account) return null;
 	const token = randomToken();
-	const expiresAt = Date.now() + SETUP_TOKEN_TTL_MS;
+	const expiresAt = Date.now() + ttlMs;
 	await db.update(accounts)
 		.set({
 			setupTokenHash: tokenHash(token),
@@ -187,18 +187,15 @@ export async function getAccountBySetupToken(token: string): Promise<AccountRow 
 }
 
 export async function claimSetupToken(token: string, password: string): Promise<AccountRow | undefined> {
-	const account = await getAccountBySetupToken(token);
-	if (!account) return undefined;
+	if (!(await getAccountBySetupToken(token))) return undefined;
+	const passwordHash = await hashPassword(password);
 	const now = Date.now();
-	await db.update(accounts)
-		.set({
-			passwordHash: await hashPassword(password),
-			setupTokenHash: null,
-			setupTokenExpiresAt: null,
-			updatedAt: now
-		})
-		.where(eq(accounts.id, account.id));
-	return getAccount(account.id);
+	// The token is matched again in the write, so two submissions cannot both use it.
+	const [row] = (await db.update(accounts)
+		.set({ passwordHash, setupTokenHash: null, setupTokenExpiresAt: null, updatedAt: now })
+		.where(and(eq(accounts.setupTokenHash, tokenHash(token)), gt(accounts.setupTokenExpiresAt, now)))
+		.returning()) as AccountRow[];
+	return row;
 }
 
 export async function findAccountByPassword(password: string): Promise<AccountRow | undefined> {

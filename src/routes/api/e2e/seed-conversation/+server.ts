@@ -11,11 +11,13 @@
  * Only active when `E2E_SECRET` is set (Playwright runs only).
  */
 import { error, json, type RequestHandler } from '@sveltejs/kit';
+import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import { findAccountByPassword } from '$lib/server/db/accounts';
 import { createConversation, addMessage, getConversation } from '$lib/server/db/conversations';
 
 export const POST: RequestHandler = async ({ request }) => {
+	if (!dev) throw error(404, 'not found');
 	const secret = env.E2E_SECRET ?? '';
 	if (!secret) throw error(404, 'not found');
 
