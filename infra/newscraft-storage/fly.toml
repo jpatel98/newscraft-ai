@@ -11,15 +11,17 @@ primary_region = "fra"
 [mounts]
   source = "newscraft_files"
   destination = "/srv/newscraft-storage"
-  initial_size = "10gb"
+  # A volume can grow later but never shrink.
+  initial_size = "3gb"
   snapshot_retention = 14
 
 [http_service]
   internal_port = 9100
   force_https = true
-  auto_stop_machines = "off"
+  # Every use is an HTTP request, so stop when idle and start on the next one.
+  auto_stop_machines = "stop"
   auto_start_machines = true
-  min_machines_running = 1
+  min_machines_running = 0
 
   [[http_service.checks]]
     method = "GET"
