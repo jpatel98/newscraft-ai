@@ -135,7 +135,8 @@ describe.skipIf(!databaseUrl)('durable agent run repository', () => {
 			{ workerCursor: 6, eventType: 'response.completed', dataJson: '{}' }
 		];
 		const result = await appendAgentRunEvents(accountA, run.id, lease.leaseOwner!, lease.leaseToken!, events);
-		expect(snapshotFromRun(result.run)).toMatchObject({ state: 'complete', plan: completedPlan, decisions: [decision] });
+		expect(result.run.state).toBe('complete');
+		expect(snapshotFromRun((await getAgentRun(accountA, run.id))!)).toMatchObject({ state: 'complete', plan: completedPlan, decisions: [decision] });
 		const savedMessage = (await getMessages(conversation.id)).find(message => message.id === assistant.id)!;
 		expect(parseToolMetadata(savedMessage.toolCalls)).toMatchObject({ plan: completedPlan, decisions: [decision] });
 		const recordedEvents = await listAgentRunEvents(accountA, run.id);
@@ -397,7 +398,8 @@ describe.skipIf(!databaseUrl)('durable agent run repository', () => {
 			dataJson: JSON.stringify({ source: { id: 'source-1', url: citation.url, title: citation.title } }),
 			workerCursor: 1
 		});
-		expect(JSON.parse(source.run.sourcesJson)).toEqual([
+		const sourceSaved = (await getAgentRun(accountA, run.id))!;
+		expect(JSON.parse(sourceSaved.sourcesJson)).toEqual([
 			{ id: 'source-1', url: citation.url, title: citation.title }
 		]);
 
@@ -406,7 +408,8 @@ describe.skipIf(!databaseUrl)('durable agent run repository', () => {
 			dataJson: JSON.stringify({ citations: [citation] }),
 			workerCursor: 2
 		});
-		expect(JSON.parse(withCitation.run.citationsJson)).toEqual([citation]);
+		const withCitationSaved = (await getAgentRun(accountA, run.id))!;
+		expect(JSON.parse(withCitationSaved.citationsJson)).toEqual([citation]);
 		const metadataAfterCitation = (await getMessages(seeded.conversation.id)).find(
 			(message) => message.id === seeded.assistant.id
 		)?.toolCalls;
@@ -417,7 +420,8 @@ describe.skipIf(!databaseUrl)('durable agent run repository', () => {
 			dataJson: JSON.stringify({ id: 'tool-1', name: 'search', status: 'completed' }),
 			workerCursor: 3
 		});
-		expect(JSON.parse(withTool.run.toolsJson)).toEqual([
+		const withToolSaved = (await getAgentRun(accountA, run.id))!;
+		expect(JSON.parse(withToolSaved.toolsJson)).toEqual([
 			{ id: 'tool-1', name: 'search', status: 'completed' }
 		]);
 		const metadataAfterTool = (await getMessages(seeded.conversation.id)).find(
@@ -430,10 +434,11 @@ describe.skipIf(!databaseUrl)('durable agent run repository', () => {
 			dataJson: JSON.stringify({ delta: 'The source supports this [1].' }),
 			workerCursor: 4
 		});
+		const withTextSaved = (await getAgentRun(accountA, run.id))!;
 		expect(withText.run.answerText).toBe('The source supports this [1].');
-		expect(withText.run.sourcesJson).toBe(withTool.run.sourcesJson);
-		expect(withText.run.citationsJson).toBe(withTool.run.citationsJson);
-		expect(withText.run.toolsJson).toBe(withTool.run.toolsJson);
+		expect(withTextSaved.sourcesJson).toBe(withToolSaved.sourcesJson);
+		expect(withTextSaved.citationsJson).toBe(withToolSaved.citationsJson);
+		expect(withTextSaved.toolsJson).toBe(withToolSaved.toolsJson);
 		const metadataAfterText = (await getMessages(seeded.conversation.id)).find(
 			(message) => message.id === seeded.assistant.id
 		)?.toolCalls;
@@ -444,10 +449,11 @@ describe.skipIf(!databaseUrl)('durable agent run repository', () => {
 			dataJson: '{}',
 			workerCursor: 5
 		});
+		const terminalSaved = (await getAgentRun(accountA, run.id))!;
 		expect(terminal.run.state).toBe('complete');
-		expect(terminal.run.sourcesJson).toBe(withText.run.sourcesJson);
-		expect(JSON.parse(terminal.run.citationsJson)).toEqual([citation]);
-		expect(JSON.parse(terminal.run.toolsJson)).toEqual(JSON.parse(withTool.run.toolsJson));
+		expect(terminalSaved.sourcesJson).toBe(withTextSaved.sourcesJson);
+		expect(JSON.parse(terminalSaved.citationsJson)).toEqual([citation]);
+		expect(JSON.parse(terminalSaved.toolsJson)).toEqual(JSON.parse(withToolSaved.toolsJson));
 		const message = (await getMessages(seeded.conversation.id)).find(
 			(row) => row.id === seeded.assistant.id
 		);
@@ -649,8 +655,9 @@ describe.skipIf(!databaseUrl)('durable agent run repository', () => {
 			workerCursor: 2
 		});
 
-		expect(JSON.parse(final.run.citationsJson)).toEqual([expect.objectContaining({ citationNumber: 3 })]);
-		expect(JSON.parse(final.run.citationsJson)[0].domain).toBe('example.test');
+		const finalSaved = (await getAgentRun(accountA, final.run.id))!;
+		expect(JSON.parse(finalSaved.citationsJson)).toEqual([expect.objectContaining({ citationNumber: 3 })]);
+		expect(JSON.parse(finalSaved.citationsJson)[0].domain).toBe('example.test');
 		expect((await getMessages(seeded.conversation.id)).find((message) => message.id === seeded.assistant.id))
 			.toMatchObject({ partial: 0 });
 	});

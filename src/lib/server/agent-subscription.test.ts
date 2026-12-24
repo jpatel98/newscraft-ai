@@ -101,17 +101,16 @@ describe('Agent subscription polling', () => {
 		await reader.cancel();
 		expect(request.signal.aborted).toBe(false);
 		await vi.advanceTimersByTimeAsync(10_000);
-		expect(dbMocks.listKnownAgentRunEvents).toHaveBeenCalledTimes(1);
+		expect(dbMocks.listKnownAgentRunEvents).not.toHaveBeenCalled();
 		expect(dbMocks.getAgentRunSubscriptionState).not.toHaveBeenCalled();
 		expect(vi.getTimerCount()).toBe(0);
 	});
 
-	it('uses four tenant-bound reads for two poll cycles instead of seven', async () => {
+	it('reads events only when the saved cursor has moved', async () => {
 		vi.useFakeTimers();
 		dbMocks.getAgentRun.mockResolvedValue(initialRun);
 		dbMocks.getAgentRunSubscriptionState.mockResolvedValue({ state: 'complete', cursor: 1 });
 		dbMocks.listKnownAgentRunEvents
-			.mockResolvedValueOnce([])
 			.mockResolvedValueOnce([
 				{ cursor: 1, eventType: 'response.completed', dataJson: '{"ok":true}' }
 			]);
@@ -126,7 +125,7 @@ describe('Agent subscription polling', () => {
 		await vi.advanceTimersByTimeAsync(0);
 
 		expect(dbMocks.getAgentRun).toHaveBeenCalledTimes(1);
-		expect(dbMocks.listKnownAgentRunEvents).toHaveBeenCalledTimes(1);
+		expect(dbMocks.listKnownAgentRunEvents).not.toHaveBeenCalled();
 		expect(dbMocks.getAgentRunSubscriptionState).not.toHaveBeenCalled();
 
 		await vi.advanceTimersByTimeAsync(AGENT_SUBSCRIPTION_ACTIVE_POLL_MS - 1);
@@ -136,7 +135,7 @@ describe('Agent subscription polling', () => {
 		const body = await bodyPromise;
 		expect(dbMocks.getAgentRun).toHaveBeenCalledTimes(1);
 		expect(dbMocks.getAgentRunSubscriptionState).toHaveBeenCalledTimes(1);
-		expect(dbMocks.listKnownAgentRunEvents).toHaveBeenCalledTimes(2);
+		expect(dbMocks.listKnownAgentRunEvents).toHaveBeenCalledTimes(1);
 		expect(body).toContain('event: response.completed');
 	});
 
@@ -146,7 +145,6 @@ describe('Agent subscription polling', () => {
 		dbMocks.getAgentRun.mockResolvedValue({ ...initialRun, leaseExpiresAt: 5_000 });
 		dbMocks.getAgentRunSubscriptionState.mockResolvedValue({ state: 'complete', cursor: 1 });
 		dbMocks.listKnownAgentRunEvents
-			.mockResolvedValueOnce([])
 			.mockResolvedValueOnce([{ cursor: 1, eventType: 'response.completed', dataJson: '{}' }]);
 
 		const response = await agentSubscriptionResponse({
@@ -213,7 +211,6 @@ describe('Agent subscription polling', () => {
 		});
 		dbMocks.getAgentRunSubscriptionState.mockResolvedValue({ state: 'complete', cursor: 1 });
 		dbMocks.listKnownAgentRunEvents
-			.mockResolvedValueOnce([])
 			.mockResolvedValueOnce([{ cursor: 1, eventType: 'response.completed', dataJson: '{}' }]);
 		const response = await agentSubscriptionResponse({
 			request: new Request('http://localhost/api/chat/runs/run-1'),

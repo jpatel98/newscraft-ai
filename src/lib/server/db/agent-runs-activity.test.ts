@@ -130,7 +130,7 @@ describe('durable public activity projection', () => {
 		];
 		const append = () => appendAgentRunEvents('account-1', 'run-1', 'worker-1', 'lease-1', inputs);
 		const result = await append();
-		const snapshot = snapshotFromRun(result.run);
+		const snapshot = snapshotFromRun(saved.run);
 		expect(snapshot).toMatchObject({ state: 'complete', plan: publicPlan, decisions: [publicDecision] });
 		expect(saved.events.map(event => event.cursor)).toEqual([1, 2, 3, 4]);
 		expect(JSON.parse(saved.events[0].dataJson)).toEqual(publicPlan);

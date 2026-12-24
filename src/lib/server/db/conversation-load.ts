@@ -1,22 +1,25 @@
 import { getTableColumns, sql, type SQL } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { db } from './index';
 import { messages, agentRuns } from './schema';
 import type { ConversationActionSummary, MessageRow } from './conversations';
-import { AGENT_ACTIVE_STATES, type AgentRunRecord, type AgentRunMessageState } from './agent-runs';
+import { AGENT_ACTIVE_STATES, type AgentRunLiveRecord, type AgentRunMessageState } from './agent-runs';
 import { retryRead } from './read-retry';
 
 export interface ConversationLoad {
 	conversation: { id: string; title: string; updatedAt: number };
 	messages: MessageRow[];
 	totalCount: number;
-	activeRun: AgentRunRecord | null;
+	activeRun: AgentRunLiveRecord | null;
 	durableRuns: AgentRunMessageState[];
 	actionSummary: ConversationActionSummary;
 }
 
+const { inputJson: _input, seededCitationsJson: _seeded, ...activeRunColumns } = getTableColumns(agentRuns);
+
 // Preserve Drizzle's camelCase keys inside JSON, including nullable fields.
-function jsonRow(table: typeof messages | typeof agentRuns): SQL {
-	return sql`json_build_object(${sql.join(Object.entries(getTableColumns(table)).flatMap(
+function jsonRow(columns: Record<string, AnyPgColumn>): SQL {
+	return sql`json_build_object(${sql.join(Object.entries(columns).flatMap(
 		([key, column]) => [sql`${key}::text`, sql`${column}`]
 	), sql`, `)})`;
 }
@@ -29,7 +32,7 @@ export async function getConversationLoad(accountId: string, conversationId: str
 			SELECT id, account_id, title, updated_at FROM conversations
 			WHERE id = ${conversationId} AND account_id = ${accountId}
 		), page AS MATERIALIZED (
-			SELECT ${jsonRow(messages)} AS value, messages.id, messages.created_at
+			SELECT ${jsonRow(getTableColumns(messages))} AS value, messages.id, messages.created_at
 			FROM messages WHERE conversation_id = (SELECT id FROM owned)
 			ORDER BY created_at DESC, id DESC LIMIT ${limit + 1}
 		)
@@ -37,7 +40,7 @@ export async function getConversationLoad(accountId: string, conversationId: str
 			'conversation', json_build_object('id', owned.id, 'title', owned.title, 'updatedAt', owned.updated_at),
 			'messages', COALESCE((SELECT json_agg(value ORDER BY created_at, id) FROM page), '[]'::json),
 			'totalCount', (SELECT count(*) FROM messages WHERE conversation_id = owned.id),
-			'activeRun', (SELECT ${jsonRow(agentRuns)} FROM agent_runs
+			'activeRun', (SELECT ${jsonRow(activeRunColumns)} FROM agent_runs
 				WHERE account_id = owned.account_id AND conversation_id = owned.id
 				AND state IN (${sql.join(AGENT_ACTIVE_STATES.map(state => sql`${state}`), sql`, `)})
 				ORDER BY updated_at DESC LIMIT 1),
@@ -50,7 +53,7 @@ export async function getConversationLoad(accountId: string, conversationId: str
 				ORDER BY assistant_message_id, created_at DESC, id DESC
 			) latest_runs), '[]'::json),
 			'actionSummary', json_build_object(
-				'latestUser', (SELECT ${jsonRow(messages)} FROM messages
+				'latestUser', (SELECT ${jsonRow(getTableColumns(messages))} FROM messages
 					WHERE conversation_id = owned.id AND role = 'user' ORDER BY created_at DESC, id DESC LIMIT 1),
 				'latestAssistant', (SELECT json_build_object('id', id) FROM messages
 					WHERE conversation_id = owned.id AND role = 'assistant' ORDER BY created_at DESC, id DESC LIMIT 1),

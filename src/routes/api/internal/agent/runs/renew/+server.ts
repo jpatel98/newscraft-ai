@@ -1,5 +1,5 @@
 import { json, type RequestHandler } from '@sveltejs/kit';
-import { getAgentRun, renewAgentRunLease, AgentRunRepositoryError } from '$lib/server/db/agent-runs';
+import { getAgentRunBinding, renewAgentRunLease, AgentRunRepositoryError } from '$lib/server/db/agent-runs';
 import { verifyAgentRunCallback } from '$lib/server/agent-durable';
 import { validateDurableTraceBinding } from '$lib/server/durable-run-telemetry';
 
@@ -17,9 +17,9 @@ export const POST: RequestHandler = async ({ request }) => {
 	const leaseOwner = body.lease_owner?.trim();
 	const leaseToken = body.lease_token?.trim();
 	if (!accountId || !runId || !tenantKey || !leaseOwner || !leaseToken) return json({ detail: 'lease fields are required' }, { status: 400 });
-	const existing = await getAgentRun(accountId, runId);
+	const existing = await getAgentRunBinding(accountId, runId);
 	if (!existing || existing.tenantKey !== tenantKey) return json({ detail: 'run not found' }, { status: 404 });
-	const traceBinding = validateDurableTraceBinding(existing.inputJson, body.trace_id);
+	const traceBinding = validateDurableTraceBinding(existing.traceInputJson, body.trace_id);
 	if (!traceBinding.ok) {
 		return json(
 			{

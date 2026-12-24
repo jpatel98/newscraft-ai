@@ -146,7 +146,10 @@ export async function agentSubscriptionResponse({
 				let pollMs = AGENT_SUBSCRIPTION_ACTIVE_POLL_MS;
 				while (!signal.aborted) {
 					if (!runState) break;
-					const events = await listKnownAgentRunEvents(accountId, runId, cursor, 500);
+					// The state read already says whether anything new was saved.
+					const events = runState.cursor > cursor
+						? await listKnownAgentRunEvents(accountId, runId, cursor, 500)
+						: [];
 					for (const event of events) {
 						enqueue(sse(event.eventType, event.dataJson, event.cursor));
 						cursor = event.cursor;

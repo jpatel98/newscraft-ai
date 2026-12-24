@@ -26,4 +26,9 @@ label distinct scenarios without adding to unittest's method count. When
 consolidating tests, retain a mapping from removed methods to surviving rows,
 and confirm representative injected faults still fail through assertions.
 
+`database-egress.integration.test.ts` counts the bytes Postgres sends for one
+synthetic research answer and fails if a hot path starts reading whole rows
+again. It needs `NEWSCRAFT_TEST_DATABASE_URL`; add
+`--disable-console-intercept` to see the breakdown.
+
 The source-anchored experiments and changed writing prompts remain isolated, outside this release. The baseline exact-prompt broadcast cassette remains an active required replay check.
