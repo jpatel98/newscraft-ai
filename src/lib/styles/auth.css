@@ -3,16 +3,22 @@
  * untouched. Imported by each auth route. */
 
 .auth {
-	background:
-		radial-gradient(120% 80% at 50% 0%, var(--bg-surface) 0%, transparent 60%),
-		var(--bg-page);
+	background: var(--bg-page);
 }
 
+/* Front-page card: 2px ink border with a hard print shadow, square corners. */
 .auth .card {
-	max-width: 380px;
-	padding: 32px 28px 26px;
-	box-shadow: var(--shadow-2);
+	max-width: 400px;
+	padding: 32px 28px 28px;
+	border: var(--rule-ink);
+	border-radius: var(--radius-0);
+	box-shadow: var(--shadow-print);
 	animation: nc-rise var(--dur-slow) var(--ease-emphasized) both;
+}
+
+/* The shared .card draws a 2px top rule; the ink border already covers it. */
+.auth .card::before {
+	display: none;
 }
 
 .auth .card > * {
@@ -22,14 +28,33 @@
 
 .auth .card__eyebrow {
 	animation-delay: 40ms;
+	margin-bottom: 10px;
+	padding-bottom: 8px;
+	border-bottom: var(--rule-ink-thin);
+	color: var(--accent);
+	font-weight: var(--fw-bold);
+	letter-spacing: 0.08em;
 }
 
 .auth .card__title {
 	margin-bottom: 20px;
+	font-size: 34px;
+	line-height: 1.02;
+	font-weight: var(--fw-black);
+	letter-spacing: -0.02em;
+	text-wrap: balance;
 }
 
 .auth .card__copy {
-	margin: -10px 0 20px;
+	margin: -8px 0 22px;
+	color: var(--fg-2);
+	font-size: 14px;
+}
+
+.auth .field__label {
+	color: var(--fg-2);
+	font-weight: var(--fw-semibold);
+	letter-spacing: 0.08em;
 }
 
 .auth .field {
@@ -45,13 +70,19 @@
 }
 
 .auth .field__input {
-	min-height: 42px;
+	min-height: 44px;
 	background: var(--bg-surface);
+	border-color: var(--ink-400);
+	border-radius: var(--radius-0);
+}
+
+.auth .field__input:focus {
+	border-color: var(--ink-900);
 }
 
 @media (hover: hover) {
 	.auth .field__input:hover:not(:focus) {
-		border-color: var(--border-strong);
+		border-color: var(--ink-900);
 	}
 }
 
@@ -67,6 +98,8 @@
 	margin-top: 6px;
 	padding: 10px 16px;
 	font-size: 14px;
+	font-weight: var(--fw-bold);
+	letter-spacing: 0.01em;
 	-webkit-tap-highlight-color: transparent;
 	transition:
 		background var(--dur-fast) var(--ease-std),
@@ -75,14 +108,37 @@
 		transform var(--dur-instant) var(--ease-out);
 }
 
-.auth__submit:active:not(:disabled) {
+/* Solid ink submit; cobalt on hover. Scoped under .auth so it outranks
+ * the shared .btn--primary colours. */
+.auth .auth__submit {
+	background: var(--ink-900);
+	border: 2px solid var(--ink-900);
+	border-radius: var(--radius-0);
+	color: var(--ink-0);
+}
+
+@media (hover: hover) {
+	.auth .auth__submit:hover:not(:disabled) {
+		background: var(--accent);
+		border-color: var(--accent);
+	}
+}
+
+.auth .auth__submit:active:not(:disabled) {
+	background: var(--accent-press);
+	border-color: var(--accent-press);
 	transform: translateY(1px) scale(0.99);
 }
 
-.auth__submit[aria-busy='true'] {
+.auth .auth__submit:focus-visible {
+	outline: none;
+	box-shadow: var(--shadow-focus);
+}
+
+.auth .auth__submit[aria-busy='true'] {
 	pointer-events: none;
-	background: var(--cobalt-600);
-	border-color: var(--cobalt-600);
+	background: var(--accent);
+	border-color: var(--accent);
 }
 
 .auth__spinner {
@@ -125,7 +181,7 @@
 	margin-top: 14px;
 	padding: 10px 12px;
 	border: 1px solid color-mix(in srgb, var(--flag-700) 30%, transparent);
-	border-left: 3px solid var(--flag-700);
+	border-left: 4px solid var(--flag-500);
 	background: var(--flag-50);
 	color: var(--flag-700);
 	font-family: var(--font-body);
@@ -161,8 +217,12 @@
 @media (max-width: 760px) {
 	.auth .card {
 		max-width: 420px;
-		padding: 28px 20px 22px;
-		box-shadow: var(--shadow-1);
+		padding: 26px 20px 22px;
+		box-shadow: var(--shadow-print-sm);
+	}
+
+	.auth .card__title {
+		font-size: 28px;
 	}
 
 	/* 16px stops iOS from zooming into the field on focus. */

@@ -174,15 +174,15 @@
 	.plan-timeline {
 		margin-top: 6px;
 		margin-bottom: 4px;
-		border: 1px solid var(--border-soft);
-		border-left: 3px solid var(--cobalt-500);
+		border: 1px solid var(--border-default);
+		border-left: 4px solid var(--cobalt-500);
 		background: var(--bg-surface);
-		border-radius: var(--radius-1);
+		border-radius: 0;
 		font-family: var(--font-mono);
 		font-size: 11px;
 		color: var(--fg-2);
 		text-transform: uppercase;
-		letter-spacing: 0;
+		letter-spacing: 0.04em;
 		max-width: 100%;
 		min-width: 0;
 		overflow: hidden;
@@ -238,13 +238,13 @@
 
 	.plan-timeline__head-label {
 		color: var(--fg-1);
-		font-weight: 600;
+		font-weight: 700;
 		flex: 1 1 auto;
 	}
 
 	.plan-timeline__summary-label {
 		color: var(--fg-1);
-		font-weight: 600;
+		font-weight: 700;
 		flex: 1 1 auto;
 	}
 
@@ -303,6 +303,7 @@
 
 	.plan-timeline__step--running {
 		background: color-mix(in srgb, var(--cobalt-100) 32%, transparent);
+		box-shadow: inset 3px 0 0 var(--cobalt-500);
 	}
 
 	/* Live turn only: a finished step's mark pops in as it lands. Saved plans
@@ -334,8 +335,8 @@
 		display: block;
 		width: 6px;
 		height: 6px;
-		border-radius: 50%;
-		background: var(--border-strong, #bbb);
+		border-radius: 0;
+		background: var(--border-strong);
 	}
 
 	.plan-timeline__step-spin {

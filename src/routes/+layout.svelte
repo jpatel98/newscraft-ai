@@ -969,11 +969,11 @@
 					aria-label="Search results"
 				>
 					{#if searchResults.length === 0 && searchLoading}
-						<div class="sidebar__row" style="color:var(--ink-400);cursor:default">
+						<div class="sidebar__row" style="color:var(--fg-rail-3);cursor:default">
 							<span class="sidebar__row__name">Searching…</span>
 						</div>
 					{:else if searchResults.length === 0}
-						<div class="sidebar__row" style="color:var(--ink-400);cursor:default">
+						<div class="sidebar__row" style="color:var(--fg-rail-3);cursor:default">
 							<span class="sidebar__row__name">No matches</span>
 						</div>
 					{/if}
@@ -1121,7 +1121,7 @@
 						>
 						<div class="sidebar__section">Chats</div>
 					{#if unfiled.length === 0}
-						<div class="sidebar__row" style="color:var(--ink-400);cursor:default">
+						<div class="sidebar__row" style="color:var(--fg-rail-3);cursor:default">
 							<span class="sidebar__row__name">{data.conversations.length === 0 ? 'No chats yet' : 'All chats are in folders'}</span>
 						</div>
 					{/if}

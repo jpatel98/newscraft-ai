@@ -35,32 +35,38 @@
 	/* Sits inside the app pane, so the top padding keeps the heading clear of
 	 * the floating command bar in the top-left corner. */
 	.error-page {
-		width: min(100%, 560px);
+		width: min(100%, 720px);
 		margin: 0 auto;
 		padding: 18vh 24px 72px;
 		overflow-y: auto;
 	}
 	.error-page__eyebrow {
-		border-top: 2px solid var(--ink-900);
+		border-top: 3px solid var(--ink-900);
 		padding-top: 12px;
 		font-family: var(--font-mono);
 		font-size: 11px;
-		color: var(--fg-3);
+		font-weight: var(--fw-bold);
+		color: var(--flag-500, var(--accent));
 		text-transform: uppercase;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.08em;
 	}
 	.error-page__title {
 		font-family: var(--font-display);
-		font-size: 32px;
-		font-weight: 700;
-		letter-spacing: 0;
-		margin: 4px 0 0;
+		font-size: 56px;
+		line-height: 1;
+		font-weight: var(--fw-black);
+		letter-spacing: -0.02em;
+		text-wrap: balance;
+		margin: 10px 0 0;
 		color: var(--fg-1);
 	}
 	.error-page__detail {
-		margin: 10px 0 0;
+		margin: 16px 0 0;
+		padding-top: 14px;
+		border-top: 1px solid var(--border-soft);
+		max-width: 52ch;
 		color: var(--fg-2);
-		font-size: 14.5px;
+		font-size: 16px;
 		line-height: 1.5;
 	}
 	.error-page__actions {
@@ -82,7 +88,7 @@
 		animation-delay: 120ms;
 	}
 	.error-page__actions .btn {
-		min-height: 40px;
+		min-height: 44px;
 		-webkit-tap-highlight-color: transparent;
 	}
 	.error-page__actions .btn:active:not(:disabled) {
@@ -104,7 +110,8 @@
 			padding: calc(env(safe-area-inset-top, 0px) + 96px) 16px 56px;
 		}
 		.error-page__title {
-			font-size: 26px;
+			font-size: 36px;
+			line-height: 1.02;
 		}
 		.error-page__actions .btn {
 			min-height: 44px;

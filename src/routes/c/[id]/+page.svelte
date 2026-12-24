@@ -1991,11 +1991,35 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		align-items: center;
 		gap: 12px;
 	}
-	.thread-header__text { flex: 1; min-width: 0; }
+	/* Front page: mono kicker above a bold 800 headline. The kicker comes
+	 * second in the DOM, so flex order lifts it above the title. */
+	.thread-header__text {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+	}
 	.thread-header .pane__header__title {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+		font-family: var(--font-display);
+		font-size: 22px;
+		font-weight: 800;
+		line-height: 1.12;
+		letter-spacing: -0.02em;
+		color: var(--fg-1);
+	}
+	.thread-header .pane__header__topic {
+		order: -1;
+		font-family: var(--font-mono);
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 1.3;
+		color: var(--accent-fg);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
 	}
 	.thread-header__actions {
 		display: flex;
@@ -2010,9 +2034,13 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		max-width: 180px;
 		padding: 5px 8px;
 		border: 0;
-		border-radius: var(--radius-2);
-		color: var(--fg-3);
-		font-size: 12.5px;
+		border-radius: 0;
+		color: var(--fg-2);
+		font-family: var(--font-mono);
+		font-size: 11px;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
 		transition:
 			color var(--dur-fast) var(--ease-std),
 			background var(--dur-fast) var(--ease-std);
@@ -2023,7 +2051,7 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		display: inline-flex;
 		align-items: center;
 		border: 1px solid transparent;
-		border-radius: var(--radius-2);
+		border-radius: 0;
 		background: transparent;
 		color: var(--fg-2);
 		font-family: var(--font-body);
@@ -2044,7 +2072,17 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		.thread-header__btn:hover,
 		.thread-header__icon-btn:hover,
 		.thread-header__folder:hover { background: var(--bg-raised); color: var(--fg-1); }
-		.conversation-story-button:hover { border-color: var(--border-strong); }
+		.conversation-story-button:hover {
+			border-color: var(--ink-900);
+			background: var(--bg-surface);
+			box-shadow: var(--shadow-print);
+			transform: translate(-1px, -1px);
+		}
+		.conversation-story-button[aria-pressed='true']:hover {
+			background: var(--ink-900);
+			box-shadow: none;
+			transform: none;
+		}
 	}
 	.thread-header__icon-btn[aria-expanded='true'] { background: var(--bg-raised); color: var(--fg-1); }
 	.thread-header__btn:active,
@@ -2055,33 +2093,52 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 	.thread-header__folder:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
 	.thread-header__btn[aria-pressed='true'] {
 		background: var(--bg-raised);
-		border-color: var(--border-default);
+		border-color: var(--ink-900);
 		color: var(--fg-1);
 	}
+	/* Story: a bold ink-bordered button; pressed, it inverts to solid ink. */
 	.conversation-story-button {
-		gap: 7px;
-		height: 32px;
-		padding: 0 10px 0 9px;
-		border-color: var(--border-default);
+		gap: 8px;
+		height: 36px;
+		padding: 0 12px 0 10px;
+		border: var(--rule-ink);
 		background: var(--bg-surface);
 		color: var(--fg-1);
-		font-weight: 500;
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: 13.5px;
+		letter-spacing: -0.005em;
+		box-shadow: var(--shadow-print-sm);
+	}
+	.conversation-story-button:active {
+		transform: translate(2px, 2px);
+		box-shadow: none;
+		background: var(--bg-raised);
 	}
 	.conversation-story-button[aria-pressed='true'] {
-		border-color: var(--fg-2);
-		background: var(--bg-raised);
-		box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink-900) 10%, transparent);
+		border-color: var(--ink-900);
+		background: var(--ink-900);
+		color: var(--ink-0);
+		box-shadow: none;
+	}
+	.conversation-story-button[aria-pressed='true'] .story-btn__note { color: var(--fg-rail-2, var(--ink-200)); }
+	.conversation-story-button[aria-pressed='true'] .story-btn__note--check { color: var(--caution-300); }
+	.conversation-story-button[aria-pressed='true'] .story-btn__note--done { color: var(--signal-300); }
+	.conversation-story-button[aria-pressed='true'] .story-meter { outline: 1px solid var(--ink-600); outline-offset: 1px; }
+	@media (prefers-reduced-motion: reduce) {
+		.conversation-story-button:hover,
+		.conversation-story-button:active { transform: none; }
 	}
 	.conversation-story-button > :global(svg) {
 		transition: transform var(--dur-base) var(--ease-out), color var(--dur-fast) var(--ease-std);
 	}
-	.conversation-story-button[aria-pressed='true'] > :global(svg) { color: var(--accent-fg); }
+	.conversation-story-button[aria-pressed='true'] > :global(svg) { color: var(--cobalt-300); }
 	.story-meter { display: inline-flex; gap: 2px; }
 	.story-meter__block {
 		display: block;
 		width: 6px;
-		height: 10px;
-		border-radius: 1px;
+		height: 12px;
+		border-radius: 0;
 		transform-origin: bottom center;
 		transition: background-color var(--dur-slow) var(--ease-std);
 		animation: story-meter-grow var(--dur-base) var(--ease-out) both;
@@ -2095,8 +2152,8 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 	.story-meter__block--careful { background: var(--cobalt-500); }
 	.story-meter__block--hold { background: var(--flag-500); }
 	.story-meter__block--check { background: var(--caution-500); }
-	.story-btn__note { color: var(--fg-3); font-family: var(--font-mono); font-size: 12px; font-weight: 400; white-space: pre; }
-	.story-btn__note--check { color: var(--caution-700); font-weight: 500; }
+	.story-btn__note { color: var(--fg-2); font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; white-space: pre; }
+	.story-btn__note--check { color: var(--caution-700); font-weight: 800; }
 	.story-btn__note--done { color: var(--signal-700); }
 	.thread-header__menu-wrap { position: relative; }
 	.thread-header__menu {
@@ -2108,17 +2165,21 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 	}
 	.thread-header__menu-label {
 		padding: 6px 8px 4px;
-		color: var(--fg-3);
-		font-size: 12px;
+		color: var(--accent-fg);
+		font-family: var(--font-mono);
+		font-size: 10.5px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
 	}
 	.thread-header__new-folder { display: flex; gap: 4px; padding: 3px; }
 	.thread-header__new-folder input {
 		flex: 1;
 		min-width: 0;
 		padding: 5px 7px;
-		border: 1px solid var(--border-default);
-		border-radius: var(--radius-1);
-		background: var(--bg-page);
+		border: var(--rule-ink-thin);
+		border-radius: 0;
+		background: var(--bg-surface);
 		color: var(--fg-1);
 		font-family: var(--font-body);
 		font-size: 13px;
@@ -2134,8 +2195,14 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 			-webkit-line-clamp: 2;
 			line-clamp: 2;
 			white-space: normal;
-			font-size: 15px;
-			line-height: 1.2;
+			font-size: 16px;
+			line-height: 1.15;
+			letter-spacing: -0.015em;
+		}
+		.conversation-story-button {
+			box-shadow: none;
+			padding: 0 10px;
+			font-size: 13px;
 		}
 		.thread-header__folder,
 		.story-btn__note-label,
@@ -2152,15 +2219,16 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		align-items: center;
 		gap: 8px;
 		width: 100%;
-		min-height: 40px;
-		margin-bottom: 6px;
+		min-height: 44px;
+		margin-bottom: 8px;
 		padding: 0 12px;
-		border: 1px solid var(--border-soft);
-		border-radius: var(--radius-2);
+		border: var(--rule-ink);
+		border-radius: 0;
 		background: var(--bg-surface);
-		color: var(--fg-2);
+		color: var(--fg-1);
 		font-family: var(--font-mono);
 		font-size: 11px;
+		font-weight: 600;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
 		animation: nc-rise var(--dur-base) var(--ease-out);
@@ -2170,14 +2238,21 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 			transform var(--dur-instant) var(--ease-std);
 	}
 	.story-peek > :global(svg) { transition: transform var(--dur-base) var(--ease-out); }
-	.story-peek:active { transform: scale(0.985); background: var(--bg-raised); border-color: var(--border-default); }
+	.story-peek:active { transform: scale(0.985); background: var(--bg-raised); }
 	.story-peek:active > :global(svg) { transform: translateY(-2px); }
 	@media (hover: hover) {
-		.story-peek:hover { border-color: var(--border-default); }
+		.story-peek:hover { background: var(--bg-raised); }
 	}
-	.story-peek__label { color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.04em; }
+	.story-peek__label {
+		padding: 2px 6px;
+		background: var(--ink-900);
+		color: var(--ink-0);
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
 	.story-peek__count { flex: 1; text-align: left; }
-	.story-peek__count--open { color: var(--caution-700); font-weight: 650; }
+	.story-peek__count--open { color: var(--caution-700); font-weight: 800; }
 	.story-peek:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
 	.conversation-workspace {
 		flex: 1;
@@ -2248,10 +2323,10 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 	.feedback-dialog {
 		position: relative;
 		width: min(560px, 100%);
-		border: 1px solid var(--border-default);
-		border-radius: var(--radius-2);
+		border: var(--rule-ink);
+		border-radius: 0;
 		background: var(--bg-surface);
-		box-shadow: var(--shadow-2);
+		box-shadow: var(--shadow-print);
 		padding: 16px;
 		display: grid;
 		gap: 12px;
@@ -2269,24 +2344,24 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 	}
 	.feedback-dialog__title {
 		font-family: var(--font-display);
-		font-size: 17px;
-		font-weight: 650;
-		letter-spacing: 0;
+		font-size: 20px;
+		font-weight: 800;
+		letter-spacing: -0.02em;
 		color: var(--fg-1);
 	}
 	.feedback-dialog__meta {
 		margin-top: 2px;
 		font-family: var(--font-mono);
-		font-size: 10.5px;
-		color: var(--fg-3);
+		font-size: 11px;
+		color: var(--accent-fg);
 		text-transform: uppercase;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.08em;
 	}
 	.feedback-dialog__icon {
 		width: 32px;
 		height: 32px;
-		border: 1px solid var(--border-default);
-		border-radius: var(--radius-1);
+		border: 1px solid var(--border-strong);
+		border-radius: 0;
 		background: var(--bg-surface);
 		color: var(--fg-2);
 		display: inline-grid;
@@ -2306,8 +2381,8 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		width: 100%;
 		min-height: 120px;
 		resize: vertical;
-		border: 1px solid var(--border-default);
-		border-radius: var(--radius-2);
+		border: 1px solid var(--border-strong);
+		border-radius: 0;
 		background: var(--bg-page);
 		color: var(--fg-1);
 		font: inherit;
@@ -2317,7 +2392,7 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		outline: none;
 	}
 	.feedback-dialog__textarea:focus {
-		border-color: var(--border-strong);
+		border-color: var(--ink-900);
 		box-shadow: var(--shadow-focus);
 	}
 	.feedback-dialog__textarea::placeholder {
@@ -2341,16 +2416,17 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		gap: 8px;
 	}
 	.feedback-dialog__btn {
-		min-height: 34px;
-		border: 1px solid var(--border-default);
-		border-radius: var(--radius-1);
+		min-height: 36px;
+		border: var(--rule-ink-thin);
+		border-radius: 0;
 		background: var(--bg-surface);
-		color: var(--fg-2);
-		padding: 0 12px;
+		color: var(--fg-1);
+		padding: 0 14px;
 		font-family: var(--font-mono);
 		font-size: 11px;
-		font-weight: 600;
-		letter-spacing: 0;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
 		cursor: pointer;
 		display: inline-flex;
 		align-items: center;
@@ -2376,9 +2452,9 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		color: var(--ink-25);
 	}
 	.feedback-dialog__btn--primary:hover:not(:disabled) {
-		background: var(--ink-700);
-		border-color: var(--ink-700);
-		color: var(--ink-25);
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--ink-0);
 	}
 	@media (max-width: 560px) {
 		.feedback-backdrop {

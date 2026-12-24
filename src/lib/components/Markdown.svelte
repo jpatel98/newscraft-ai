@@ -276,13 +276,13 @@
 		margin: 0 1px;
 		padding: 0 3px;
 		vertical-align: 0.16em;
-		border: 1px solid var(--cobalt-200);
-		border-radius: var(--radius-1);
-		background: color-mix(in srgb, var(--cobalt-100) 62%, var(--bg-surface));
+		border: 1px solid var(--cobalt-500);
+		border-radius: 0;
+		background: var(--cobalt-50);
 		color: var(--cobalt-700);
 		font-family: var(--font-mono);
 		font-size: 10px;
-		font-weight: 650;
+		font-weight: 800;
 		line-height: 1;
 		letter-spacing: 0;
 		cursor: pointer;
@@ -295,15 +295,16 @@
 
 	@media (hover: hover) {
 		:global(.md .md-citation:hover) {
-			border-color: var(--cobalt-400);
-			background: var(--cobalt-100);
-			color: var(--cobalt-800);
+			border-color: var(--cobalt-500);
+			background: var(--cobalt-500);
+			color: var(--ink-0);
 		}
 	}
 
 	:global(.md .md-citation:active) {
 		transform: scale(0.94);
-		background: var(--cobalt-100);
+		background: var(--cobalt-600);
+		color: var(--ink-0);
 	}
 
 	:global(.md .md-citation:focus-visible) {

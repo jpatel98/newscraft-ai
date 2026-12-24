@@ -66,8 +66,10 @@
 	.source-row {
 		display: flex;
 		align-items: baseline;
-		gap: 8px;
-		margin-top: 8px;
+		gap: 10px;
+		margin-top: 12px;
+		padding-top: 10px;
+		border-top: var(--rule-ink-thin);
 		max-width: 100%;
 		font-family: var(--font-mono);
 		font-size: 11px;
@@ -76,17 +78,18 @@
 
 	.source-row__label {
 		flex: none;
-		color: var(--fg-3);
-		font-weight: 600;
+		color: var(--fg-1);
+		font-size: 10.5px;
+		font-weight: 800;
 		text-transform: uppercase;
-		letter-spacing: 0;
+		letter-spacing: 0.08em;
 	}
 
 	.source-row__list {
 		display: flex;
 		min-width: 0;
 		flex-wrap: wrap;
-		gap: 4px 14px;
+		gap: 6px 8px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -98,13 +101,23 @@
 		max-width: 100%;
 		align-items: baseline;
 		gap: 6px;
+		padding: 2px 7px;
+		border: 1px solid var(--border-strong);
+		background: var(--bg-surface);
+		transition: border-color var(--dur-fast) var(--ease-std);
+	}
+	@media (hover: hover) {
+		.source-row__item:hover {
+			border-color: var(--ink-900);
+		}
 	}
 
 	.source-row__link {
 		min-width: 0;
 		border-bottom: 0;
 		color: var(--cobalt-700);
-		text-decoration: underline;
+		font-weight: 700;
+		text-decoration: none;
 		text-decoration-color: color-mix(in srgb, var(--cobalt-700) 35%, transparent);
 		text-underline-offset: 2px;
 		overflow-wrap: anywhere;
@@ -116,6 +129,7 @@
 	@media (hover: hover) {
 		.source-row__link:hover {
 			color: var(--cobalt-800, var(--cobalt-700));
+			text-decoration: underline;
 			text-decoration-color: currentColor;
 		}
 		.source-row__archive-link:hover {
@@ -141,12 +155,13 @@
 	}
 
 	.source-row__more {
-		padding: 0 6px;
-		border: 1px solid var(--border-soft);
-		border-radius: var(--radius-1);
+		padding: 2px 8px;
+		border: var(--rule-ink-thin);
+		border-radius: 0;
 		background: var(--bg-surface);
-		color: var(--fg-2);
+		color: var(--fg-1);
 		font: inherit;
+		font-weight: 700;
 		line-height: 1.6;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
@@ -159,9 +174,9 @@
 
 	@media (hover: hover) {
 		.source-row__more:hover {
-			color: var(--fg-1);
-			background: var(--bg-raised);
-			border-color: var(--border-default);
+			color: var(--ink-0);
+			background: var(--ink-900);
+			border-color: var(--ink-900);
 		}
 	}
 

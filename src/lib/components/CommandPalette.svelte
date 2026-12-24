@@ -197,7 +197,7 @@
 	.cmdk {
 		position: fixed;
 		inset: 0;
-		background: rgba(14, 14, 13, 0.45);
+		background: color-mix(in srgb, var(--ink-900) 50%, transparent);
 		display: grid;
 		place-items: start center;
 		padding: max(12vh, calc(env(safe-area-inset-top, 0px) + 16px)) 16px 16px;
@@ -206,9 +206,10 @@
 	}
 	.cmdk__panel {
 		background: var(--bg-surface);
-		border: 1px solid var(--border-default);
-		box-shadow: var(--shadow-3);
-		width: 560px;
+		border: var(--rule-ink);
+		border-radius: var(--radius-0);
+		box-shadow: var(--shadow-print-hover);
+		width: 600px;
 		max-width: 100%;
 		max-height: 70vh;
 		max-height: 70dvh;
@@ -217,34 +218,29 @@
 		position: relative;
 		overflow: hidden;
 	}
-	.cmdk__panel::before {
-		content: '';
-		position: absolute;
-		top: 0;
-		left: 0;
-		right: 0;
-		height: 2px;
-		background: var(--ink-900);
-		z-index: 2;
-	}
 	.cmdk__input {
 		border: 0;
-		border-bottom: 1px solid var(--border-soft);
+		border-bottom: var(--rule-ink);
+		border-radius: 0;
 		background: transparent;
-		font-family: var(--font-body);
-		font-size: 15px;
+		font-family: var(--font-display);
+		font-size: 19px;
+		font-weight: 700;
+		letter-spacing: -0.01em;
 		color: var(--fg-1);
-		padding: 16px 16px 14px;
+		padding: 18px 18px 16px;
 		outline: none;
 		width: 100%;
 		caret-color: var(--accent);
-		transition: border-color var(--dur-fast) var(--ease-std);
+		transition: box-shadow var(--dur-fast) var(--ease-std);
 	}
 	.cmdk__input:focus {
-		border-bottom-color: var(--border-default);
+		box-shadow: inset 3px 0 0 var(--accent);
 	}
 	.cmdk__input::placeholder {
 		color: var(--fg-3);
+		font-weight: 500;
+		opacity: 1;
 	}
 	.cmdk__list {
 		position: relative;
@@ -260,8 +256,8 @@
 		top: 0;
 		left: 0;
 		right: 0;
-		background: var(--bg-raised);
-		box-shadow: inset 2px 0 0 var(--accent);
+		background: var(--accent-soft);
+		box-shadow: inset 4px 0 0 var(--accent);
 		pointer-events: none;
 		transition: transform var(--dur-fast) var(--ease-out);
 		will-change: transform;
@@ -269,26 +265,29 @@
 	.cmdk__section {
 		position: relative;
 		font-family: var(--font-mono);
-		font-size: 10.5px;
+		font-size: 11px;
+		font-weight: 700;
 		text-transform: uppercase;
-		letter-spacing: 0.06em;
-		color: var(--fg-3);
-		padding: 10px 16px 4px;
+		letter-spacing: 0.08em;
+		color: var(--accent-fg);
+		padding: 12px 18px 5px;
 	}
 	.cmdk__row {
 		position: relative;
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		padding: 8px 16px;
+		padding: 9px 18px;
 		cursor: pointer;
-		color: var(--fg-2);
+		color: var(--fg-1);
 		font-size: 14px;
+		font-weight: 500;
 		transition: color var(--dur-fast) var(--ease-std);
 		-webkit-tap-highlight-color: transparent;
 	}
 	.cmdk__row--active {
-		color: var(--fg-1);
+		color: var(--ink-900);
+		font-weight: 600;
 	}
 	.cmdk__row:active {
 		color: var(--accent-fg);
@@ -303,14 +302,24 @@
 	.cmdk__row__hint {
 		font-family: var(--font-mono);
 		font-size: 10.5px;
-		color: var(--fg-3);
+		font-weight: 600;
+		color: var(--fg-1);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		padding: 1px 6px;
-		border: 1px solid var(--border-soft);
+		border: 1px solid var(--ink-900);
 		border-bottom-width: 2px;
 		border-radius: var(--radius-1);
 		background: var(--bg-surface);
+		transition:
+			color var(--dur-fast) var(--ease-std),
+			background var(--dur-fast) var(--ease-std),
+			border-color var(--dur-fast) var(--ease-std);
+	}
+	.cmdk__row--active .cmdk__row__hint {
+		color: var(--fg-on-accent);
+		background: var(--accent);
+		border-color: var(--accent-press);
 	}
 	.cmdk__empty {
 		position: relative;
@@ -324,6 +333,7 @@
 			padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
 		}
 		.cmdk__panel {
+			box-shadow: var(--shadow-print);
 			max-height: calc(var(--visual-vh, 100dvh) - env(safe-area-inset-top, 0px) - 28px);
 		}
 		/* 16px stops iOS from zooming the page when the field takes focus. */

@@ -169,8 +169,13 @@
 		min-height: 28px;
 		padding: 0 6px 0 2px;
 		margin-left: -2px;
-		border-radius: var(--radius-1);
+		border-radius: 0;
 		list-style: none;
+		font-family: var(--font-mono);
+		font-size: 10.5px;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
 		cursor: pointer;
 		user-select: none;
 		-webkit-tap-highlight-color: transparent;
@@ -208,9 +213,9 @@
 		position: absolute;
 		left: 0;
 		top: 9px;
-		width: 4px;
-		height: 4px;
-		border-radius: 999px;
+		width: 5px;
+		height: 5px;
+		border-radius: 0;
 		background: var(--cobalt-500);
 		animation: nc-pulse-dot 1.4s var(--ease-std) infinite;
 	}
@@ -234,8 +239,8 @@
 	}
 
 	.tool-activity__label {
-		color: var(--fg-2);
-		font-weight: 500;
+		color: var(--fg-1);
+		font-weight: 600;
 		flex: 0 1 auto;
 		min-width: 0;
 	}
@@ -311,9 +316,9 @@
 		letter-spacing: 0;
 		padding: 2px 8px;
 		background: transparent;
-		border: 1px solid var(--border-default);
-		color: var(--fg-2);
-		border-radius: var(--radius-1);
+		border: var(--rule-ink-thin);
+		color: var(--fg-1);
+		border-radius: 0;
 		cursor: pointer;
 		min-height: 28px;
 		transition:
@@ -325,12 +330,12 @@
 
 	@media (hover: hover) {
 		.tool-activity__btn:hover {
-			border-color: var(--border-strong);
+			border-color: var(--ink-900);
 			background: var(--bg-surface);
 		}
 		.tool-activity__btn--primary:hover {
-			background: var(--cobalt-700);
-			border-color: var(--cobalt-700);
+			background: var(--accent);
+			border-color: var(--accent);
 			color: var(--ink-0);
 		}
 	}
@@ -345,9 +350,9 @@
 	}
 
 	.tool-activity__btn--primary {
-		background: var(--cobalt-500);
+		background: var(--ink-900);
 		color: var(--ink-0);
-		border-color: var(--cobalt-500);
+		border-color: var(--ink-900);
 	}
 
 	@media (max-width: 760px) {

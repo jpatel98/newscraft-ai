@@ -164,7 +164,7 @@
 		overflow-wrap: anywhere;
 		display: grid;
 		grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-		border-left: 1px solid var(--border-default);
+		border-left: var(--rule-ink);
 		background: var(--bg-surface);
 		color: var(--fg-1);
 		animation: nc-slide-in-right var(--dur-slow) var(--ease-emphasized) both;
@@ -174,23 +174,25 @@
 		align-items: flex-start;
 		justify-content: space-between;
 		gap: var(--space-3);
-		padding: var(--space-4) 18px var(--space-3);
+		padding: var(--space-4) 18px 14px;
+		border-top: 3px solid var(--ink-900);
 	}
 	.artifact-pane__header > div { min-width: 0; }
 	.artifact-pane__eyebrow {
 		font-family: var(--font-mono);
-		font-size: 10px;
-		font-weight: 650;
-		color: var(--accent-fg);
+		font-size: 11px;
+		font-weight: 700;
+		color: var(--accent);
 		text-transform: uppercase;
-		letter-spacing: 0.06em;
+		letter-spacing: 0.08em;
 	}
 	.artifact-pane h2 {
-		margin: 4px 0 0;
+		margin: 6px 0 0;
 		font-family: var(--font-display);
-		font-size: 18px;
-		line-height: 1.2;
-		letter-spacing: 0;
+		font-size: 20px;
+		font-weight: 800;
+		line-height: 1.15;
+		letter-spacing: -0.02em;
 	}
 	.artifact-pane__icon {
 		width: 32px;
@@ -198,10 +200,10 @@
 		flex: 0 0 32px;
 		display: grid;
 		place-items: center;
-		border: 1px solid var(--border-soft);
-		border-radius: var(--radius-1);
-		background: transparent;
-		color: var(--fg-2);
+		border: 1px solid var(--border-default);
+		border-radius: var(--radius-0);
+		background: var(--bg-surface);
+		color: var(--fg-1);
 		cursor: pointer;
 		transition:
 			background-color var(--dur-fast) var(--ease-out),
@@ -212,18 +214,21 @@
 	.artifact-pane__formats {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 4px;
-		padding: 0 18px var(--space-3);
+		gap: 1px;
+		margin: 0 18px var(--space-3);
+		border: var(--rule-ink-thin);
+		background: var(--ink-900);
 	}
 	.artifact-pane__format {
 		position: relative;
 		min-height: 34px;
 		padding: 5px 8px 5px 10px;
-		border: 1px solid var(--border-soft);
-		border-radius: var(--radius-1);
-		background: var(--bg-page);
-		color: var(--fg-2);
+		border: 0;
+		border-radius: var(--radius-0);
+		background: var(--bg-surface);
+		color: var(--fg-1);
 		font-size: 11.5px;
+		font-weight: 600;
 		line-height: 1.2;
 		letter-spacing: 0;
 		text-align: left;
@@ -235,12 +240,12 @@
 			box-shadow var(--dur-fast) var(--ease-out),
 			transform var(--dur-instant) var(--ease-out);
 	}
+	.artifact-pane__format:last-child:nth-child(odd) { grid-column: 1 / -1; }
 	.artifact-pane__format--active {
-		border-color: var(--cobalt-500);
-		background: color-mix(in srgb, var(--cobalt-100) 55%, var(--bg-surface));
-		color: var(--cobalt-700);
-		font-weight: 650;
-		box-shadow: inset 2px 0 0 var(--cobalt-500);
+		background: var(--ink-900);
+		color: var(--fg-inverse);
+		font-weight: 800;
+		box-shadow: inset 3px 0 0 var(--cobalt-300);
 	}
 	.artifact-pane__format:disabled {
 		cursor: default;
@@ -251,16 +256,19 @@
 		display: flex;
 		align-items: center;
 		padding: 6px 18px;
-		border-block: 1px solid var(--border-soft);
+		border-top: 1px solid var(--border-soft);
+		border-bottom: var(--rule-ink);
 		background: var(--bg-page);
 		font-family: var(--font-mono);
 		font-size: 10.5px;
-		color: var(--fg-3);
-		letter-spacing: 0;
+		font-weight: 600;
+		color: var(--fg-2);
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
 		transition: color var(--dur-base) var(--ease-out);
 	}
-	.artifact-pane__status--ready { color: var(--signal-700); }
-	.artifact-pane__status--error { color: var(--flag-700); }
+	.artifact-pane__status--ready { color: var(--signal-700); box-shadow: inset 4px 0 0 var(--signal-500); }
+	.artifact-pane__status--error { color: var(--flag-700); box-shadow: inset 4px 0 0 var(--flag-500); }
 	.artifact-pane__status-text {
 		display: inline-flex;
 		align-items: center;
@@ -270,7 +278,7 @@
 	.artifact-pane__pulse {
 		width: 7px;
 		height: 7px;
-		border-radius: 50%;
+		border-radius: var(--radius-0);
 		background: var(--cobalt-500);
 		animation: nc-pulse-dot 1.2s var(--ease-std) infinite;
 	}
@@ -278,7 +286,8 @@
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		padding: 18px;
-		font-size: 14px;
+		font-family: var(--font-serif);
+		font-size: 16px;
 		line-height: 1.6;
 	}
 	.artifact-pane__content { animation: nc-rise var(--dur-slow) var(--ease-out) both; }
@@ -288,7 +297,7 @@
 	}
 	.artifact-pane__skeleton span {
 		height: 10px;
-		border-radius: var(--radius-1);
+		border-radius: var(--radius-0);
 		background: linear-gradient(90deg, var(--bg-raised) 0%, var(--bg-sunken) 50%, var(--bg-raised) 100%);
 		background-size: 200% 100%;
 		animation: nc-shimmer 1.4s linear infinite;
@@ -301,22 +310,24 @@
 		display: flex;
 		gap: 8px;
 		padding: var(--space-3) 18px calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-		border-top: 1px solid var(--border-default);
-		background: var(--bg-page);
+		border-top: var(--rule-ink);
+		background: var(--bg-surface);
 	}
 	.artifact-pane__button {
 		min-height: 34px;
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		padding: 0 10px;
-		border: 1px solid var(--border-default);
-		border-radius: var(--radius-1);
-		background: var(--bg-surface);
-		color: var(--fg-2);
+		padding: 0 12px;
+		border: 1px solid var(--ink-900);
+		border-radius: var(--radius-0);
+		background: var(--ink-900);
+		color: var(--fg-inverse);
 		font-family: var(--font-mono);
-		font-size: 10.5px;
-		letter-spacing: 0;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
 		cursor: pointer;
 		transition:
 			background-color var(--dur-fast) var(--ease-out),
@@ -324,25 +335,25 @@
 			color var(--dur-fast) var(--ease-out),
 			transform var(--dur-instant) var(--ease-out);
 	}
-	.artifact-pane__button--done { border-color: var(--signal-500); color: var(--signal-700); }
-	.artifact-pane__button:disabled { opacity: 0.5; cursor: default; }
+	.artifact-pane__button--done { border-color: var(--signal-500); background: var(--signal-500); color: var(--fg-on-accent); }
+	.artifact-pane__button:disabled { opacity: 0.4; cursor: default; }
 	@media (hover: hover) {
-		.artifact-pane__icon:hover,
-		.artifact-pane__button:hover:not(:disabled) { border-color: var(--border-default); background: var(--bg-raised); color: var(--fg-1); }
-		.artifact-pane__format:hover:not(:disabled):not(.artifact-pane__format--active) { border-color: var(--border-default); background: var(--bg-surface); color: var(--fg-1); }
+		.artifact-pane__icon:hover { border-color: var(--ink-900); background: var(--bg-raised); color: var(--fg-1); }
+		.artifact-pane__button:hover:not(:disabled) { border-color: var(--accent); background: var(--accent); color: var(--fg-on-accent); }
+		.artifact-pane__format:hover:not(:disabled):not(.artifact-pane__format--active) { background: var(--bg-raised); color: var(--fg-1); }
 	}
 	.artifact-pane__icon:active,
 	.artifact-pane__button:active:not(:disabled),
 	.artifact-pane__format:active:not(:disabled) { transform: scale(0.97); }
 	.artifact-pane__icon:focus-visible,
-	.artifact-pane__format:focus-visible,
 	.artifact-pane__button:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+	.artifact-pane__format:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 	@media (max-width: 760px) {
 		.artifact-pane__header { padding-inline: var(--space-4); }
-		.artifact-pane__formats,
+		.artifact-pane__formats { margin-inline: var(--space-4); }
 		.artifact-pane__status,
 		.artifact-pane__footer { padding-inline: var(--space-4); }
-		.artifact-pane__body { padding: var(--space-4); }
+		.artifact-pane__body { padding: var(--space-4); font-size: 16.5px; }
 		.artifact-pane__icon { width: 44px; height: 44px; flex-basis: 44px; }
 		.artifact-pane__format { min-height: 44px; font-size: 12.5px; }
 		.artifact-pane__button { min-height: 44px; flex: 1 1 0; justify-content: center; font-size: 12px; }
