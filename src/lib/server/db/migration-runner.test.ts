@@ -128,11 +128,11 @@ describe('explicit Postgres migration runner', () => {
 
 	it('applies only the explicitly expected topic migration from the merged ledger', async () => {
 		const initialVersions = MIGRATION_VERSIONS.filter(version => version !== '0017_topic_projects');
-		expect(initialVersions).toHaveLength(28);
+		expect(initialVersions).toHaveLength(29);
 		const client = new ConcurrentMigrationFakeClient(initialVersions);
 		const result = await runMigrations(client, { expectedPending: ['0017_topic_projects'] });
 
-		expect(result).toEqual({ applied: ['0017_topic_projects'], baseline: false, latest: '0027_project_evidence' });
+		expect(result).toEqual({ applied: ['0017_topic_projects'], baseline: false, latest: '0028_rate_limits' });
 		expect(client.queries[0]).toContain('pg_advisory_xact_lock');
 		expect(client.queries[1]).toContain('to_regclass');
 		expect(client.queries[2]).toContain('SELECT version FROM');
@@ -140,7 +140,7 @@ describe('explicit Postgres migration runner', () => {
 		expect(client.queries.filter(query => query.startsWith('DO $newscraft_roles$'))).toHaveLength(2);
 		expect(client.queries.filter(query => query.includes(`INSERT INTO ${MIGRATION_TABLE}`))).toHaveLength(1);
 		await expect(runMigrations(client, { expectedPending: [] })).resolves.toEqual({
-			applied: [], baseline: false, latest: '0027_project_evidence'
+			applied: [], baseline: false, latest: '0028_rate_limits'
 		});
 	});
 

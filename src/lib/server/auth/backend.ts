@@ -7,6 +7,10 @@ export interface AuthBackend {
     signUp(input: { email: string; password: string; name: string }, cookies: Cookies, origin: string): Promise<boolean>;
     confirm(code: string, cookies: Cookies): Promise<boolean>;
     signOut(cookies: Cookies): Promise<void>;
+    /** A one-time token to email to the account's own address, or null when there is no such account. */
+    startPasswordReset(email: string): Promise<string | null>;
+    /** Sets the password, signs out every device and signs this one in. False when the token is no longer good. */
+    finishPasswordReset(token: string, password: string, cookies: Cookies): Promise<boolean>;
     changePassword(user: NonNullable<App.Locals['user']>, current: string, next: string, cookies: Cookies): Promise<void>;
 }
 /** Concrete local auth is the default; vendor SDKs never enter route code. */

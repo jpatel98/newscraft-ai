@@ -23,8 +23,8 @@ describe('application migration status', () => {
 			ok: true,
 			table: MIGRATION_TABLE,
 			tableExists: true,
-			appliedCount: 29,
-			latest: '0027_project_evidence',
+			appliedCount: 30,
+			latest: '0028_rate_limits',
 			expectedCount: EXPECTED_MIGRATION_COUNT
 		});
 		expect(client.queries).toHaveLength(2);
@@ -34,7 +34,7 @@ describe('application migration status', () => {
 	it('reports the missing topic migration as incomplete', async () => {
 		const client = new StatusClient(MIGRATION_VERSIONS.filter(version => version !== '0017_topic_projects'));
 		expect(await getMigrationStatus(client)).toMatchObject({
-			ok: false, tableExists: true, appliedCount: 28, error: 'Schema migrations are incomplete'
+			ok: false, tableExists: true, appliedCount: 29, error: 'Schema migrations are incomplete'
 		});
 	});
 
@@ -43,12 +43,12 @@ describe('application migration status', () => {
 			...MIGRATION_VERSIONS.filter(version => version !== '0017_topic_projects'),
 			'0099_unrecognized'
 		]);
-		expect(await getMigrationStatus(client)).toMatchObject({ ok: false, tableExists: true, appliedCount: 29 });
+		expect(await getMigrationStatus(client)).toMatchObject({ ok: false, tableExists: true, appliedCount: 30 });
 	});
 
 	it('rejects unknown extra versions even when every required version is present', async () => {
 		const client = new StatusClient([...MIGRATION_VERSIONS, '0099_unrecognized']);
-		expect(await getMigrationStatus(client)).toMatchObject({ ok: false, tableExists: true, appliedCount: 30 });
+		expect(await getMigrationStatus(client)).toMatchObject({ ok: false, tableExists: true, appliedCount: 31 });
 	});
 
 	it('does not let duplicate rows stand in for a missing migration', async () => {
@@ -56,7 +56,7 @@ describe('application migration status', () => {
 			...MIGRATION_VERSIONS.filter(version => version !== '0017_topic_projects'),
 			MIGRATION_VERSIONS[0]
 		]);
-		expect(await getMigrationStatus(client)).toMatchObject({ ok: false, appliedCount: 29 });
+		expect(await getMigrationStatus(client)).toMatchObject({ ok: false, appliedCount: 30 });
 	});
 
 	it('returns the existing missing-table shape without querying an absent ledger', async () => {

@@ -14,7 +14,7 @@ export function prepareEvidenceMigration(contents, expectedHash, databaseName = 
     throw new Error('Evidence migration checksum did not match the reviewed candidate.');
   }
   const quoted = values => values.map(value => "'" + value + "'").join(', ');
-  const baseline = MIGRATION_VERSIONS.filter(item => item !== version).sort();
+  const baseline = MIGRATION_VERSIONS.slice(0, MIGRATION_VERSIONS.indexOf(version)).sort();
   return `-- reviewed migration sha256: ${digest}
 BEGIN;
 SET LOCAL search_path = public;

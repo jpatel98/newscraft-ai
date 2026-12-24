@@ -17,12 +17,15 @@ export class ChatStreamError extends Error {
 	public readonly publicMessage: string;
 	public readonly diagnosticMessage: string;
 	public readonly retryable = true;
+	/** The app refused on purpose (a usage limit): show why instead of reconnecting. */
+	public readonly refused: boolean;
 
-	constructor(diagnosticMessage: string, options?: { cause?: unknown; publicMessage?: string }) {
+	constructor(diagnosticMessage: string, options?: { cause?: unknown; publicMessage?: string; refused?: boolean }) {
 		super(options?.publicMessage ?? CHAT_STREAM_FAILURE_MESSAGE, { cause: options?.cause });
 		this.name = 'ChatStreamError';
 		this.publicMessage = options?.publicMessage ?? CHAT_STREAM_FAILURE_MESSAGE;
 		this.diagnosticMessage = diagnosticMessage;
+		this.refused = options?.refused ?? false;
 	}
 }
 
@@ -37,6 +40,7 @@ export function streamFailureDiagnostic(error: unknown): string {
 }
 
 export function shouldReconnectDurableRun(error: unknown): boolean {
+	if (error instanceof ChatStreamError && error.refused) return false;
 	const diagnostic = streamFailureDiagnostic(error);
 	if (/durable run failed|stream event failed/i.test(diagnostic)) return false;
 	if (/stream 4\d\d\b/i.test(diagnostic) && !/stream 408\b|stream 429\b/i.test(diagnostic)) {
@@ -49,6 +53,17 @@ export function shouldReconnectDurableRun(error: unknown): boolean {
 
 function isAbortError(error: unknown): boolean {
 	return (error as { name?: string } | null)?.name === 'AbortError';
+}
+
+/** The app's own limit message. A 429 from anything in between has no such body. */
+function limitMessage(status: number, body: string): string | null {
+	if (status !== 429) return null;
+	try {
+		const message = (JSON.parse(body) as { message?: unknown }).message;
+		return typeof message === 'string' && message.trim() ? message.trim() : null;
+	} catch {
+		return null;
+	}
 }
 
 function toDiagnostic(error: unknown): string {
@@ -125,7 +140,11 @@ export interface StreamCallbacks {
 async function consumeDurableResponse(response: Response, cb: StreamCallbacks): Promise<void> {
 	if (!response.ok) {
 		const body = await response.text().catch(() => '');
-		throw new ChatStreamError(`stream ${response.status}: ${body || response.statusText}`);
+		const refusal = limitMessage(response.status, body);
+		throw new ChatStreamError(
+			`stream ${response.status}: ${body || response.statusText}`,
+			refusal ? { publicMessage: refusal, refused: true } : undefined
+		);
 	}
 	if (!response.body) throw new ChatStreamError('stream response body missing');
 

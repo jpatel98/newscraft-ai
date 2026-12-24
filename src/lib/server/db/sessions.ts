@@ -148,6 +148,14 @@ export async function revokeSession(sessionId: string, accountId: string, now = 
 		.where(and(eq(sessions.id, sessionId), eq(sessions.accountId, accountId)));
 }
 
+/** Signs an account out everywhere, for example after its password changes. */
+export async function revokeAccountSessions(accountId: string, now = Date.now()): Promise<void> {
+	await db
+		.update(sessions)
+		.set({ revokedAt: now })
+		.where(and(eq(sessions.accountId, accountId), isNull(sessions.revokedAt)));
+}
+
 export function sessionRowState(
 	row: SessionRow | null | undefined,
 	accountId: string,

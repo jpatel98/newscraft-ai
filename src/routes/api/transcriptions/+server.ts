@@ -12,7 +12,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 
 export const POST: RequestHandler = async ({ locals, request }) => {
 	const accountId = requireUser(locals);
-	const rate = checkRateLimit(`transcribe:${accountId}`, { limit: 30, windowMs: 60 * 60 * 1000 });
+	const rate = await checkRateLimit(`transcribe:${accountId}`, { limit: 30, windowMs: 60 * 60 * 1000 });
 	if (!rate.allowed) throw error(429, `too many transcriptions; try again in ${Math.ceil(rate.retryAfterMs / 60_000)} min`);
 	let body: unknown;
 	try {

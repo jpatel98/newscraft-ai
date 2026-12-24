@@ -25,7 +25,7 @@ export const POST: RequestHandler = async ({ params, locals, request }) => {
 	}
 	const conversation = await getConversation(locals.user.id, conversationId);
 	if (!conversation) throw error(404, 'not found');
-	const rate = checkRateLimit(`ledger-copy:${locals.user.id}`, { limit: 30, windowMs: 60 * 60 * 1000 });
+	const rate = await checkRateLimit(`ledger-copy:${locals.user.id}`, { limit: 30, windowMs: 60 * 60 * 1000 });
 	if (!rate.allowed) throw error(429, 'too many copy requests; try again later');
 	const claims = (await listStoryClaims(conversationId)).map(toStoryLedgerClaimView);
 	const { request: offered, byRef, withheld } = copyRequest(claims);

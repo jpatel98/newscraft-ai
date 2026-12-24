@@ -161,7 +161,9 @@ export async function upsertAgentJobState(
 			})
 			.onConflictDoUpdate({
 				target: agentJobs.id,
-				set: update
+				set: update,
+				// Job ids come from the URL: never touch a row another account owns.
+				setWhere: eq(agentJobs.accountId, owner)
 			});
 	} catch (err) {
 		if (!missingAgentJobsTable(err)) throw err;

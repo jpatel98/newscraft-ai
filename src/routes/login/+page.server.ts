@@ -10,7 +10,7 @@ export const actions: Actions = {
         const email = normalizeEmail(String(data.get('email') ?? ''));
         const password = String(data.get('password') ?? '');
         const next = String(data.get('next') ?? url.searchParams.get('next') ?? '/');
-        const rate = checkRateLimit(`login:${getClientAddress()}`, { limit: 20, windowMs: 10 * 60 * 1000 });
+        const rate = await checkRateLimit(`login:${getClientAddress()}`, { limit: 20, windowMs: 10 * 60 * 1000 });
         if (!rate.allowed) return fail(429, { email, error: 'Too many sign-in attempts. Try again later.' });
         if (!isValidEmail(email) || !password) return fail(400, { email, error: 'Enter your email and password.' });
         try { await (await authBackend()).signIn(email, password, cookies); }

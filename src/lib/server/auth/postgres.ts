@@ -1,8 +1,13 @@
 import { error, type Cookies } from '@sveltejs/kit';
-import { createLocalAccount, findAccountByEmailAndPassword, updateAccountPassword } from '$lib/server/db/accounts';
-import { createSession, getActiveSessionAccount, revokeSession } from '$lib/server/db/sessions';
+import { claimSetupToken, createLocalAccount, createPasswordSetupToken, findAccountByEmailAndPassword, getAccountByEmail, updateAccountPassword } from '$lib/server/db/accounts';
+import { createSession, getActiveSessionAccount, revokeAccountSessions, revokeSession } from '$lib/server/db/sessions';
 import { mintSessionCookie, verifySessionCookie, SESSION_COOKIE_NAME } from './cookie';
 import type { AuthBackend } from './backend';
+const RESET_TTL_MS = 60 * 60 * 1000;
+function isDuplicateEmail(cause: unknown): boolean {
+    const value = cause as { code?: unknown; cause?: { code?: unknown } } | null;
+    return value?.code === '23505' || value?.cause?.code === '23505';
+}
 async function issue(accountId: string, cookies: Cookies) {
     const session = await createSession(accountId);
     const cookie = mintSessionCookie(accountId, session.id);
@@ -23,7 +28,10 @@ export const postgresAuth: AuthBackend = {
         await issue(account.id, cookies);
     },
     async signUp(input, cookies) {
-        const account = await createLocalAccount(input);
+        const account = await createLocalAccount(input).catch((cause: unknown) => {
+            if (isDuplicateEmail(cause)) throw error(409, 'An account with this email already exists.');
+            throw cause;
+        });
         await issue(account.id, cookies);
         return true;
     },
@@ -33,11 +41,22 @@ export const postgresAuth: AuthBackend = {
         try { if (identity) await revokeSession(identity.sessionId, identity.accountId); }
         finally { cookies.delete(SESSION_COOKIE_NAME, { path: '/' }); }
     },
+    async startPasswordReset(email) {
+        const account = await getAccountByEmail(email);
+        return account ? (await createPasswordSetupToken(account.id, RESET_TTL_MS))?.token ?? null : null;
+    },
+    async finishPasswordReset(token, password, cookies) {
+        const account = await claimSetupToken(token, password);
+        if (!account) return false;
+        await revokeAccountSessions(account.id);
+        await issue(account.id, cookies);
+        return true;
+    },
     async changePassword(user, current, next, cookies) {
         const account = await findAccountByEmailAndPassword(user.email, current);
         if (!account || account.id !== user.id) throw error(401, 'Current password is incorrect.');
         await updateAccountPassword(account.id, next);
-        await this.signOut(cookies);
+        await revokeAccountSessions(account.id);
         await issue(account.id, cookies);
     }
 };

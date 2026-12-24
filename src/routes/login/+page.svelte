@@ -56,6 +56,7 @@
 			Sign in
 		</button>
 
+		<a class="auth-link" href="/forgot">Forgot your password?</a>
 		<a class="auth-link" href="/signup">New to NewsCraft? Create an account</a>
 
 		{#if form?.error}

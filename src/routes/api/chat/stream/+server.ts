@@ -1,3 +1,4 @@
+import { env } from '$env/dynamic/private';
 import { error, isHttpError, type RequestHandler } from '@sveltejs/kit';
 import {
 	AgentDurableOverloadError,
@@ -755,15 +756,19 @@ async function builtinResponse(
 	return 'This command is not available from the web UI yet.';
 }
 
-export const POST: RequestHandler = async ({ request, locals, getClientAddress }) => {
+function dailyChatAllowance(): number {
+	const configured = Number(env.NEWSCRAFT_DAILY_CHATS_PER_ACCOUNT);
+	return Number.isSafeInteger(configured) && configured > 0 ? configured : 200;
+}
+
+export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!locals.user) throw error(401, 'unauthorized');
 	const requestAcceptedAt = Date.now();
-	const clientAddress = getClientAddress();
-	const rate = checkRateLimit(`chat:${locals.user.id}:${clientAddress}`, {
+	const rate = await checkRateLimit(`chat:${locals.user.id}`, {
 		limit: 60,
 		windowMs: 10 * 60 * 1000
 	});
-	if (!rate.allowed) throw error(429, `too many chat requests; try again in ${Math.ceil(rate.retryAfterMs / 1000)}s`);
+	if (!rate.allowed) throw error(429, `Too many questions in a short time. Try again in ${Math.ceil(rate.retryAfterMs / 60_000)} min.`);
 
 	const len = Number(request.headers.get('content-length') ?? '0');
 	if (len > MAX_REQUEST_BYTES) {
@@ -805,6 +810,14 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
 				afterCursor: 0
 			});
 		}
+	}
+	// Every answer costs money and sign-up is open, so each account has a daily
+	// allowance. Counted here so reconnecting to a run above does not use it up.
+	const allowance = dailyChatAllowance();
+	const day = await checkRateLimit(`chat-day:${accountId}`, { limit: allowance, windowMs: 24 * 60 * 60 * 1000 });
+	if (!day.allowed) {
+		const hours = Math.max(1, Math.ceil(day.retryAfterMs / 3_600_000));
+		throw error(429, `You have reached the limit of ${allowance} questions a day. Try again in about ${hours} ${hours === 1 ? 'hour' : 'hours'}.`);
 	}
 	let documentIds = Array.isArray(body.document_ids)
 		? Array.from(
