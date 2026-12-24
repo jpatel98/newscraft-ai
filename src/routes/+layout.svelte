@@ -5,6 +5,8 @@
 	import { onMount, tick } from 'svelte';
 	import { page, navigating } from '$app/state';
 	import { goto, invalidate, invalidateAll } from '$app/navigation';
+	import { fade, fly } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import PanelLeft from 'lucide-svelte/icons/panel-left';
 	import SquarePen from 'lucide-svelte/icons/square-pen';
 	import Sparkles from 'lucide-svelte/icons/sparkles';
@@ -102,6 +104,54 @@
 
 	function onSelectThread() {
 		if (isMobile) drawerOpen = false;
+	}
+
+	// ---------- Swipe-to-close (phone drawer) ----------
+	// The drawer follows a leftward horizontal drag and closes past a third of
+	// its width or on a quick flick. Vertical drags stay list scrolls.
+	let drawerEl = $state<HTMLElement | null>(null);
+	let dragX = $state(0);
+	let dragging = $state(false);
+	let dragWidth = $state(300);
+	let touchStartX = 0;
+	let touchStartY = 0;
+	let touchStartT = 0;
+	let touchAxis: 'x' | 'y' | null = null;
+
+	function onDrawerTouchStart(e: TouchEvent) {
+		if (!isMobile || !drawerOpen || e.touches.length !== 1) return;
+		const t = e.touches[0];
+		touchStartX = t.clientX;
+		touchStartY = t.clientY;
+		touchStartT = performance.now();
+		touchAxis = null;
+		dragWidth = drawerEl?.offsetWidth || 300;
+	}
+
+	function onDrawerTouchMove(e: TouchEvent) {
+		if (!touchStartT || !drawerOpen) return;
+		const t = e.touches[0];
+		const dx = t.clientX - touchStartX;
+		const dy = t.clientY - touchStartY;
+		if (!touchAxis) {
+			if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+			touchAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+		}
+		if (touchAxis !== 'x') return;
+		dragging = true;
+		dragX = Math.min(0, dx);
+	}
+
+	function onDrawerTouchEnd() {
+		if (!touchStartT) return;
+		const elapsed = Math.max(1, performance.now() - touchStartT);
+		const flick = dragX < -32 && dragX / elapsed < -0.45;
+		const shouldClose = dragging && (dragX < -dragWidth * 0.33 || flick);
+		dragging = false;
+		dragX = 0;
+		touchStartT = 0;
+		touchAxis = null;
+		if (shouldClose) closeDrawer();
 	}
 
 	onMount(() => {
@@ -773,6 +823,10 @@
 	<title>NewsCraft</title>
 </svelte:head>
 
+{#if navigating.to}
+	<div class="nav-progress" aria-hidden="true" out:fade={{ duration: 180 }}></div>
+{/if}
+
 {#if onAuthPage || data.isMarketingHost || !data.user}
 	{@render children()}
 {:else}
@@ -821,15 +875,23 @@
 				type="button"
 				class="drawer__backdrop"
 				aria-label="Close sidebar"
+				style:opacity={dragging ? Math.max(0, 1 + dragX / dragWidth) : undefined}
 				onclick={closeDrawer}
+				transition:fade={{ duration: 220, easing: cubicOut }}
 			></button>
 		{/if}
 
 		<aside
-			class="drawer {drawerOpen ? 'drawer--open' : ''}"
+			bind:this={drawerEl}
+			class="drawer {drawerOpen ? 'drawer--open' : ''} {dragging ? 'drawer--dragging' : ''}"
 			aria-label="Sidebar"
 			aria-hidden={!drawerOpen}
 			inert={!drawerOpen}
+			style:transform={dragging ? `translateX(${dragX}px)` : undefined}
+			ontouchstart={onDrawerTouchStart}
+			ontouchmove={onDrawerTouchMove}
+			ontouchend={onDrawerTouchEnd}
+			ontouchcancel={onDrawerTouchEnd}
 		>
 			<div class="drawer__head">
 				<button
@@ -1034,7 +1096,7 @@
 								{/if}
 							</div>
 							{#if open}
-								<div class="sidebar__folder-chats">
+								<div class="sidebar__folder-chats" in:fly={{ y: -4, duration: 180, easing: cubicOut }}>
 									{#each chats as c (c.id)}
 										{@render chatRow(c)}
 									{/each}
@@ -1093,7 +1155,7 @@
 		</aside>
 
 		<main class="pane {isThreadPage ? 'pane--thread' : 'pane--plain'}">
-			{#if navigating.to?.url.pathname.startsWith('/projects')}<p role="status" style="padding: 64px 24px 0">Loading folder…</p>{/if}
+			{#if navigating.to?.url.pathname.startsWith('/projects')}<p role="status" class="pane__loading" style="padding: 64px 24px 0">Loading folder…</p>{/if}
 			{@render children()}
 		</main>
 	</div>
@@ -1119,6 +1181,7 @@
 			? 'sidebar__row-wrap--active'
 			: ''}"
 		data-row-menu
+		in:fly={{ y: -6, duration: 220, easing: cubicOut }}
 	>
 		{#if renamingFor === c.id}
 			<div class="sidebar__row sidebar__row--editing">

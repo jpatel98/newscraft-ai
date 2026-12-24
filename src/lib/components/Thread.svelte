@@ -3,6 +3,7 @@
 	import type { ChatMessage, ContentPart, MessageContent } from '$lib/types';
 	import { contentText } from '$lib/types';
 	import ArrowDown from 'lucide-svelte/icons/arrow-down';
+	import Check from 'lucide-svelte/icons/check';
 	import Copy from 'lucide-svelte/icons/copy';
 	import Download from 'lucide-svelte/icons/download';
 	import RotateCcw from 'lucide-svelte/icons/rotate-ccw';
@@ -15,7 +16,9 @@
 	import ArtifactCard from './ArtifactCard.svelte';
 	import { chat } from '$lib/stores/chat.svelte';
 	import { formatShortTime } from '$lib/utils/time';
-	import { tick } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
+	import { fly } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import type { HistoryGap } from '$lib/client/message-history';
 	import { durableFailureReason, durableRunPresentation } from '$lib/utils/durable-run-presentation';
 	import { answerSourcesForAnswer, parseToolMetadata } from '$lib/utils/tool-metadata';
@@ -120,9 +123,31 @@
 		scroller.scrollTop = scroller.scrollHeight;
 	}
 
+	// Tail-follow is coalesced to one write per frame: streamed tokens can land
+	// many times a frame, and each scrollHeight read forces a layout.
+	let scrollFrame: number | null = null;
+	function scheduleScrollToBottom(): void {
+		if (scrollFrame !== null || typeof requestAnimationFrame === 'undefined') return;
+		scrollFrame = requestAnimationFrame(() => {
+			scrollFrame = null;
+			if (stickToBottom) scrollToBottom();
+		});
+	}
+	onDestroy(() => {
+		if (scrollFrame !== null) cancelAnimationFrame(scrollFrame);
+		if (copyFeedbackTimer) clearTimeout(copyFeedbackTimer);
+	});
+
 	function jumpToLatest(): void {
 		stickToBottom = true;
-		queueMicrotask(scrollToBottom);
+		scheduleScrollToBottom();
+	}
+
+	/** Optimistic (just-sent / just-started) messages rise in once on arrival.
+	 * Persisted history never animates, and the swap to the saved row does not
+	 * replay it because the saved row carries a different id. */
+	function isArrival(m: ChatMessage): boolean {
+		return m.id.startsWith('tmp-');
 	}
 
 	function onScroll(): void {
@@ -254,7 +279,7 @@
 			return;
 		}
 
-		if (stickToBottom) queueMicrotask(scrollToBottom);
+		if (stickToBottom) scheduleScrollToBottom();
 	});
 
 	function timeOf(m: ChatMessage): string {
@@ -429,7 +454,7 @@
 					data-message-id={m.id}
 					class="msg msg--{m.role} {stacked ? 'msg--stacked' : ''} {roleChange
 						? 'msg--role-change'
-						: ''} {deferred ? 'msg--deferred' : ''}"
+						: ''} {deferred ? 'msg--deferred' : ''} {isArrival(m) ? 'msg--enter' : ''}"
 				>
 					{#if m.role === 'assistant'}
 						<div class="msg__avatar msg__avatar--bot" aria-hidden="true">
@@ -463,13 +488,8 @@
 									citations={citationRecords}
 									onCitationSelect={openEvidence}
 								/>
-								{#if m.streaming}<span class="msg__caret" aria-hidden="true"></span>{/if}
 								{#if m.partial && !m.streaming && !m.durableState}
-									<span
-										style="display:inline-block;margin-left:6px;font-family:var(--font-mono);font-size:10.5px;color:var(--fg-3);text-transform:uppercase;letter-spacing:0"
-									>
-										interrupted
-									</span>
+									<span class="msg__interrupted">interrupted</span>
 								{/if}
 							{:else if Array.isArray(m.content)}
 								{#each partsOf(m.content) as p, pi (pi)}
@@ -590,7 +610,11 @@
 									aria-label={copyButtonLabel(m) === 'Copy' ? 'Copy message' : copyButtonLabel(m)}
 									title={copyButtonLabel(m) === 'Copy' ? 'Copy message' : copyButtonLabel(m)}
 								>
-									<Copy size="11" strokeWidth={1.5} />
+									{#if copyFeedback?.id === m.id && copyFeedback.state === 'success'}
+										<span class="msg__action-icon" aria-hidden="true"><Check size="11" strokeWidth={2} /></span>
+									{:else}
+										<Copy size="11" strokeWidth={1.5} />
+									{/if}
 									<span aria-live="polite">{copyButtonLabel(m)}</span>
 								</button>
 								{#if m.role === 'assistant'}
@@ -649,12 +673,20 @@
 			<div class="answer-utility__actions">
 				<button
 					type="button"
-					class="msg__action msg__action--copy"
+					class="msg__action msg__action--copy {copyFeedback?.id === latestReadyAssistant.id && copyFeedback.state === 'success'
+						? 'msg__action--success'
+						: ''} {copyFeedback?.id === latestReadyAssistant.id && copyFeedback.state === 'error'
+						? 'msg__action--error'
+						: ''}"
 					onclick={() => copy(latestReadyAssistant)}
 					aria-label="Copy answer"
 					title="Copy answer"
 				>
-					<Copy size="12" strokeWidth={1.6} aria-hidden="true" />
+					{#if copyFeedback?.id === latestReadyAssistant.id && copyFeedback.state === 'success'}
+						<span class="msg__action-icon" aria-hidden="true"><Check size="12" strokeWidth={2} /></span>
+					{:else}
+						<Copy size="12" strokeWidth={1.6} aria-hidden="true" />
+					{/if}
 					<span aria-live="polite">{copyButtonLabel(latestReadyAssistant)}</span>
 				</button>
 				{#if latestExportUrl}
@@ -693,6 +725,7 @@
 		<button
 			type="button"
 			class="thread__jump"
+			transition:fly={{ y: 8, duration: 180, easing: cubicOut }}
 			onclick={jumpToLatest}
 			aria-label="Jump to latest message"
 		>
@@ -751,10 +784,27 @@
 		font: inherit;
 		font-weight: 600;
 		cursor: pointer;
+		transition:
+			background var(--dur-fast) var(--ease-std),
+			border-color var(--dur-fast) var(--ease-std),
+			transform var(--dur-instant) var(--ease-out);
 	}
-	.history-control__button:hover:not(:disabled) {
-		background: var(--bg-raised);
-		border-color: var(--border-strong);
+	@media (hover: hover) {
+		.history-control__button:hover:not(:disabled) {
+			background: var(--bg-raised);
+			border-color: var(--border-strong);
+		}
+	}
+	.history-control__button:active:not(:disabled) {
+		transform: scale(0.97);
+	}
+	.history-control__button:focus-visible {
+		outline: none;
+		box-shadow: var(--shadow-focus);
+	}
+	.history-control,
+	.history-gap {
+		animation: nc-fade-in var(--dur-base) var(--ease-out) both;
 	}
 	.history-control__button:disabled {
 		cursor: wait;
@@ -775,6 +825,7 @@
 		border-top: 1px solid var(--border-default);
 		background: color-mix(in srgb, var(--bg-page) 96%, transparent);
 		box-shadow: 0 -3px 12px rgb(15 23 42 / 4%);
+		animation: nc-fade-in var(--dur-base) var(--ease-out) both;
 	}
 	.answer-utility__trust,
 	.answer-utility__actions {
@@ -815,10 +866,21 @@
 		font-weight: 600;
 		letter-spacing: 0;
 		cursor: pointer;
+		transition:
+			background var(--dur-fast) var(--ease-std),
+			border-color var(--dur-fast) var(--ease-std),
+			box-shadow var(--dur-fast) var(--ease-std);
 	}
-	.thread__jump:hover {
+	@media (hover: hover) {
+		.thread__jump:hover {
+			background: var(--bg-raised);
+			border-color: var(--border-strong);
+			box-shadow: var(--shadow-3);
+		}
+	}
+	.thread__jump:active {
 		background: var(--bg-raised);
-		border-color: var(--border-strong);
+		box-shadow: var(--shadow-1);
 	}
 	.thread__jump:focus-visible {
 		outline: none;

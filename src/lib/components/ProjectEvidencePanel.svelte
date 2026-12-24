@@ -183,7 +183,11 @@
      {#if inspector.rows}<span class="evidence-meta">{inspector.rows.rowCount.toLocaleString('en-US')} rows</span>{/if}
      <button type="button" class="evidence-link" onclick={closeInspector}>Close</button>
     </div>
-    {#if inspector.loading}<p>Loading…</p>
+    {#if inspector.loading}
+     <div class="evidence-skeleton" role="status">
+      <span class="evidence-skeleton__label">Loading…</span>
+      <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+     </div>
     {:else if inspector.error}<p role="alert">{inspector.error}</p>
     {:else if inspector.page}
      <div class="evidence-pager">
@@ -209,3 +213,43 @@
   {/if}
  {/if}
 </section>
+
+<style>
+ /* Motion and feedback only; layout and colour live in projects.css. */
+ .evidence-row { animation: nc-rise var(--dur-base) var(--ease-out) both; transition: background-color var(--dur-fast) var(--ease-out); }
+ @media (hover: hover) { .evidence-row:hover { background: color-mix(in srgb, var(--bg-raised) 50%, transparent); } }
+ .evidence-state { transition: color var(--dur-base) var(--ease-out); }
+ .evidence-state-uploading::before,
+ .evidence-state-processing::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: middle;
+  animation: nc-pulse-dot 1s var(--ease-std) infinite;
+ }
+ .evidence-inspector { animation: nc-rise var(--dur-base) var(--ease-out) both; }
+ .evidence-page, .evidence-table-wrap { animation: nc-fade-in var(--dur-base) var(--ease-out) both; }
+ .evidence-toolbar button, .evidence-pager button, .evidence-link { transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-instant) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+ .evidence-toolbar button:active:not(:disabled), .evidence-pager button:active:not(:disabled), .evidence-link:active { transform: scale(0.97); }
+ .evidence-toolbar button:focus-visible, .evidence-pager button:focus-visible, .evidence-link:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+ .evidence-skeleton { display: grid; gap: 10px; margin: 12px 0; }
+ .evidence-skeleton span:not(.evidence-skeleton__label) {
+  display: block;
+  height: 10px;
+  border-radius: var(--radius-1);
+  background: linear-gradient(90deg, var(--bg-raised) 0%, var(--bg-sunken) 50%, var(--bg-raised) 100%);
+  background-size: 200% 100%;
+  animation: nc-shimmer 1.4s linear infinite;
+ }
+ .evidence-skeleton span:nth-child(3) { width: 90%; }
+ .evidence-skeleton span:nth-child(4) { width: 64%; }
+ .evidence-skeleton__label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+ @media (max-width: 760px) {
+  .evidence-pager button, .evidence-toolbar button { min-height: 44px; }
+  .evidence-link { min-height: 44px; display: inline-flex; align-items: center; }
+ }
+</style>

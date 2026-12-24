@@ -228,7 +228,7 @@
 			</p>
 		</header>
 
-		<section class="settings__group" aria-labelledby="settings-account">
+		<section class="settings__group" style:--i={0} aria-labelledby="settings-account">
 			<div class="settings__group__head">
 				<h2 id="settings-account" class="settings__group__title">Account</h2>
 				<p class="settings__group__copy">Manage sign-in state and account access.</p>
@@ -254,7 +254,7 @@
 			</div>
 			</section>
 
-			<section class="settings__group" aria-labelledby="settings-newsroom">
+			<section class="settings__group" style:--i={1} aria-labelledby="settings-newsroom">
 				<div class="settings__group__head">
 					<h2 id="settings-newsroom" class="settings__group__title">Newsroom</h2>
 					<p class="settings__group__copy">Set the local context used for current reporting.</p>
@@ -383,12 +383,13 @@
 							<p class="field__hint">One per line, up to 30. Threads from the last 7 days are added automatically.</p>
 						</div>
 						<div class="settings__form-actions">
-							<button type="submit" class="btn btn--primary" disabled={newsroomBusy}>
+							<button type="submit" class="btn btn--primary settings__submit" disabled={newsroomBusy} aria-busy={newsroomBusy}>
+								{#if newsroomBusy}<span class="settings__spinner" aria-hidden="true"></span>{/if}
 								{newsroomBusy ? 'Saving…' : 'Save newsroom context'}
 							</button>
 						</div>
 						{#if newsroomMsg}
-							<div class={newsroomMsg.kind === 'ok' ? 'settings__ok' : 'field__error'}>
+							<div class="settings__msg {newsroomMsg.kind === 'ok' ? 'settings__ok' : 'field__error'}" role={newsroomMsg.kind === 'ok' ? 'status' : 'alert'}>
 								{newsroomMsg.text}
 							</div>
 						{/if}
@@ -396,7 +397,7 @@
 				</div>
 			</section>
 
-			<section class="settings__group" aria-labelledby="settings-data">
+			<section class="settings__group" style:--i={2} aria-labelledby="settings-data">
 			<div class="settings__group__head">
 				<h2 id="settings-data" class="settings__group__title">Data</h2>
 				<p class="settings__group__copy">Download or remove conversation records.</p>
@@ -412,7 +413,7 @@
 			</div>
 		</section>
 
-		<section class="settings__group" aria-labelledby="settings-security">
+		<section class="settings__group" style:--i={3} aria-labelledby="settings-security">
 			<div class="settings__group__head">
 				<h2 id="settings-security" class="settings__group__title">Security</h2>
 				<p class="settings__group__copy">Update the password for this account.</p>
@@ -455,12 +456,13 @@
 						/>
 					</div>
 					<div class="settings__form-actions">
-						<button type="submit" class="btn btn--primary" disabled={pwBusy}>
+						<button type="submit" class="btn btn--primary settings__submit" disabled={pwBusy} aria-busy={pwBusy}>
+							{#if pwBusy}<span class="settings__spinner" aria-hidden="true"></span>{/if}
 							{pwBusy ? 'Updating…' : 'Update password'}
 						</button>
 					</div>
 					{#if pwMsg}
-						<div class={pwMsg.kind === 'ok' ? 'settings__ok' : 'field__error'}>
+						<div class="settings__msg {pwMsg.kind === 'ok' ? 'settings__ok' : 'field__error'}" role={pwMsg.kind === 'ok' ? 'status' : 'alert'}>
 							{pwMsg.text}
 						</div>
 					{/if}
@@ -468,7 +470,7 @@
 			</div>
 		</section>
 
-		<section class="settings__group" aria-labelledby="settings-session">
+		<section class="settings__group" style:--i={4} aria-labelledby="settings-session">
 			<div class="settings__group__head">
 				<h2 id="settings-session" class="settings__group__title">Sessions</h2>
 				<p class="settings__group__copy">End the current browser session.</p>
@@ -484,7 +486,7 @@
 			</div>
 		</section>
 
-		<section class="settings__group settings__group--danger" aria-labelledby="settings-danger">
+		<section class="settings__group settings__group--danger" style:--i={5} aria-labelledby="settings-danger">
 			<div class="settings__group__head">
 				<h2 id="settings-danger" class="settings__group__title">Danger zone</h2>
 				<p class="settings__group__copy">Destructive actions require confirmation.</p>
@@ -519,7 +521,7 @@
 						Wipe everything
 					</button>
 					{#if wipeMsg}
-						<div class={wipeMsg.kind === 'ok' ? 'settings__ok' : 'field__error'}>
+						<div class="settings__msg {wipeMsg.kind === 'ok' ? 'settings__ok' : 'field__error'}" role={wipeMsg.kind === 'ok' ? 'status' : 'alert'}>
 							{wipeMsg.text}
 						</div>
 					{/if}
@@ -579,6 +581,82 @@
 {/if}
 
 <style>
+	/* ---- Entrance: masthead, then each group with a 40ms stagger ---- */
+	.settings__masthead,
+	.settings__group {
+		animation: nc-rise var(--dur-slow) var(--ease-emphasized) both;
+	}
+	.settings__group {
+		animation-delay: calc(40ms + var(--i, 0) * 40ms);
+	}
+
+	.settings__group__title {
+		font-size: 16px;
+	}
+
+	/* ---- Fields: label follows focus, hover hint, no iOS zoom on phone ---- */
+	.settings .field__label {
+		transition: color var(--dur-fast) var(--ease-std);
+	}
+	.settings .field:focus-within .field__label {
+		color: var(--accent-fg);
+	}
+	@media (hover: hover) {
+		.settings .field__input:hover:not(:focus) {
+			border-color: var(--border-strong);
+		}
+	}
+
+	/* ---- Buttons: press feedback + spinner while saving ---- */
+	.settings :global(.btn) {
+		-webkit-tap-highlight-color: transparent;
+	}
+	.settings :global(.btn:active:not(:disabled)) {
+		transform: translateY(1px);
+	}
+	.settings__submit[aria-busy='true'] {
+		opacity: 0.85;
+		cursor: progress;
+	}
+	.settings__spinner {
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		border: 2px solid color-mix(in srgb, var(--ink-25) 35%, transparent);
+		border-top-color: var(--ink-25);
+		animation: settings-spin 700ms linear infinite;
+	}
+	@keyframes settings-spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	/* ---- Save feedback: fades in under the button ---- */
+	.settings__msg {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: 10px;
+		animation: nc-rise var(--dur-base) var(--ease-out) both;
+	}
+	.settings__msg.field__error {
+		animation:
+			nc-fade-in var(--dur-base) var(--ease-out) both,
+			settings-nudge 360ms var(--ease-out) 60ms both;
+	}
+	@keyframes settings-nudge {
+		0%,
+		100% {
+			transform: none;
+		}
+		25% {
+			transform: translateX(-3px);
+		}
+		55% {
+			transform: translateX(2px);
+		}
+	}
 	.settings__ok {
 		font-family: var(--font-mono);
 		font-size: 11px;
@@ -586,6 +664,50 @@
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		margin-top: 6px;
+	}
+	.settings__ok::before {
+		content: '';
+		flex-shrink: 0;
+		width: 10px;
+		height: 6px;
+		margin-top: -3px;
+		border-left: 2px solid currentColor;
+		border-bottom: 2px solid currentColor;
+		transform: rotate(-45deg);
+		animation: nc-fade-in var(--dur-base) var(--ease-out) 60ms both;
+	}
+
+	/* ---- Wipe dialog: backdrop fades, panel pops ---- */
+	.kbd-help {
+		animation: nc-fade-in var(--dur-base) var(--ease-out) both;
+	}
+	.kbd-help__panel {
+		animation: nc-pop var(--dur-base) var(--ease-emphasized) both;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.settings__masthead,
+		.settings__group,
+		.settings__msg,
+		.settings__msg.field__error,
+		.settings__ok::before,
+		.kbd-help,
+		.kbd-help__panel {
+			animation: none;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.settings .field__input {
+			font-size: 16px;
+			min-height: 44px;
+		}
+		.settings :global(.btn) {
+			min-height: 44px;
+		}
+		.settings__danger {
+			padding: 14px;
+		}
 	}
 	.settings__stat__value {
 		overflow-wrap: anywhere;

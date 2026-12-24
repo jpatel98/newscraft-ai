@@ -16,7 +16,14 @@ export function getProjectEvidenceService(): ProjectEvidenceService {
  * chat skips evidence context until then, so the app can deploy ahead of the
  * database change without failing requests.
  */
+// Migrations only ever add these tables, so once a process has seen them it can
+// skip the catalog lookup on every later project page load. A negative answer
+// is not cached, so a deploy that runs ahead of migration 0027 picks the tables
+// up as soon as they exist.
+let evidenceTablesSeen = false;
+
 export async function evidenceTablesReady(): Promise<boolean> {
+	if (evidenceTablesSeen) return true;
 	try {
 		const [tables] = await sql<Array<{ ready: boolean }>>`SELECT
 			to_regclass('public.project_documents') IS NOT NULL AND
@@ -25,7 +32,8 @@ export async function evidenceTablesReady(): Promise<boolean> {
 			to_regclass('public.project_dataset_rows') IS NOT NULL AND
 			to_regclass('public.project_analysis_runs') IS NOT NULL AND
 			to_regclass('public.project_findings') IS NOT NULL AS ready`;
-		return tables?.ready === true;
+		evidenceTablesSeen = tables?.ready === true;
+		return evidenceTablesSeen;
 	} catch {
 		return false;
 	}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fade } from 'svelte/transition';
 	import { outletLabel, shortSourceDateLabel } from '$lib/utils/source-labels';
 	import type { AnswerSource } from '$lib/utils/tool-metadata';
 
@@ -25,8 +26,9 @@
 	<div class="source-row" data-testid="message-sources">
 		<span class="source-row__label">Sources</span>
 		<ul class="source-row__list">
-			{#each visible as source (source.url)}
-				<li class="source-row__item">
+			{#each visible as source, index (source.url)}
+				<!-- Only rows revealed by "+N more" fade in; the first render stays still. -->
+				<li class="source-row__item" in:fade={{ duration: 180, delay: Math.max(0, index - COLLAPSED_LIMIT) * 25 }}>
 					<a
 						class="source-row__link"
 						href={source.url}
@@ -103,8 +105,26 @@
 		border-bottom: 0;
 		color: var(--cobalt-700);
 		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, var(--cobalt-700) 35%, transparent);
 		text-underline-offset: 2px;
 		overflow-wrap: anywhere;
+		transition:
+			color var(--dur-fast) var(--ease-std),
+			text-decoration-color var(--dur-fast) var(--ease-std);
+	}
+
+	@media (hover: hover) {
+		.source-row__link:hover {
+			color: var(--cobalt-800, var(--cobalt-700));
+			text-decoration-color: currentColor;
+		}
+		.source-row__archive-link:hover {
+			color: var(--fg-1);
+		}
+	}
+
+	.source-row__link:active {
+		color: var(--cobalt-800, var(--cobalt-700));
 	}
 
 	.source-row__date {
@@ -121,18 +141,33 @@
 	}
 
 	.source-row__more {
-		padding: 0;
-		border: 0;
-		background: none;
+		padding: 0 6px;
+		border: 1px solid var(--border-soft);
+		border-radius: var(--radius-1);
+		background: var(--bg-surface);
 		color: var(--fg-2);
 		font: inherit;
+		line-height: 1.6;
 		cursor: pointer;
-		text-decoration: underline;
-		text-underline-offset: 2px;
+		-webkit-tap-highlight-color: transparent;
+		transition:
+			color var(--dur-fast) var(--ease-std),
+			background var(--dur-fast) var(--ease-std),
+			border-color var(--dur-fast) var(--ease-std),
+			transform var(--dur-instant) var(--ease-out);
 	}
 
-	.source-row__more:hover {
-		color: var(--fg-1);
+	@media (hover: hover) {
+		.source-row__more:hover {
+			color: var(--fg-1);
+			background: var(--bg-raised);
+			border-color: var(--border-default);
+		}
+	}
+
+	.source-row__more:active {
+		transform: scale(0.96);
+		background: var(--bg-raised);
 	}
 
 	@media (pointer: coarse) {

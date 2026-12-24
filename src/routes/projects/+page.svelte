@@ -20,15 +20,15 @@
 </script>
 <svelte:head><title>Folders · NewsCraft</title></svelte:head>
 <main class="projects-page">
- <h1>Folders</h1><p>Keep conversations about a topic together.</p>
+ <header class="projects-head"><h1>Folders</h1><p>Keep conversations about a topic together.</p></header>
  <form onsubmit={create} class="project-form">
   <label for="project-name">New folder name</label>
   <div><input id="project-name" bind:value={name} required maxlength="100" placeholder="e.g. City council budget" disabled={!ready || busy} /><button disabled={!ready || busy || !name.trim()}>{busy ? 'Creating…' : 'Create folder'}</button></div>
  </form>
- {#if failure}<p role="alert">{failure}</p>{/if}
+ {#if failure}<p class="project-error" role="alert">{failure}</p>{/if}
  {#if data.projects.length}
- <ul class="project-list">{#each data.projects as project (project.id)}
-  <li><a href={`/projects/${project.id}`}><strong>{project.name}</strong><span>{project.conversationCount} conversation{project.conversationCount === 1 ? '' : 's'}</span></a></li>
+ <ul class="project-list">{#each data.projects as project, i (project.id)}
+  <li style:--i={Math.min(i, 12)}><a href={`/projects/${project.id}`}><strong>{project.name}</strong><span>{project.conversationCount} conversation{project.conversationCount === 1 ? '' : 's'}</span></a></li>
  {/each}</ul>
  {:else}<p class="project-empty">No folders yet. Create one, then add existing chats or start a new conversation.</p>{/if}
 </main>

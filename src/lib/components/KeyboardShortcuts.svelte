@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { fade, fly } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import { page } from '$app/state';
 	import { chat } from '$lib/stores/chat.svelte';
 	import { activeHTMLElement, focusDialog, restoreFocus, trapTabKey } from '$lib/utils/focus';
@@ -132,8 +134,9 @@
 				helpOpen = false;
 			}
 		}}
+		transition:fade={{ duration: 140, easing: cubicOut }}
 	>
-		<div class="kbd-help__panel" role="document">
+		<div class="kbd-help__panel" role="document" in:fly={{ y: 8, duration: 220, easing: cubicOut }}>
 			<div class="kbd-help__sub">Keyboard · NewsCraft</div>
 			<div id="kbd-help-title" class="kbd-help__title">Shortcuts</div>
 			<dl>

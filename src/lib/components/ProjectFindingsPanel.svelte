@@ -4,6 +4,11 @@
  import type { EvidenceDocumentSummary } from '$lib/client/evidence';
  import { DISMISSAL_REASONS, FINDING_KIND_LABELS, isLead, leadPrompt, type AnalysisRunView, type ProjectFindingView } from '$lib/components/project-findings';
  import { formatRelativeTime } from '$lib/utils/time';
+ import { slide } from 'svelte/transition';
+
+ // Svelte transitions bypass the global reduced-motion CSS rule; gate them here.
+ const reduceMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const ms = (duration: number) => (reduceMotion ? 0 : duration);
 
  let { projectId, projectName, enabled, documents, findings, latestRun, onInspect }: {
   projectId: string;
@@ -99,7 +104,7 @@
   {#if leads.length}
    <ul class="finding-list">
     {#each leads as finding (finding.id)}
-     <li class="finding-card finding-{finding.status}">
+     <li class="finding-card finding-{finding.status}" class:finding-card--busy={busyFinding === finding.id}>
       <div class="finding-head">
        <span class="finding-kind">{FINDING_KIND_LABELS[finding.kind] ?? finding.kind}{#if finding.rank}&nbsp;· lead {finding.rank}{/if}</span>
        <span class="finding-status">{statusLabel[finding.status]}</span>
@@ -112,7 +117,7 @@
       <p class="finding-next"><strong>Next question:</strong> {finding.nextQuestion}</p>
       <button type="button" class="evidence-link" aria-expanded={expanded[finding.id] ? 'true' : 'false'} onclick={() => expanded = { ...expanded, [finding.id]: !expanded[finding.id] }}>{expanded[finding.id] ? 'Hide' : 'Show'} supporting evidence ({finding.evidence.length})</button>
       {#if expanded[finding.id]}
-       <ul class="finding-evidence">
+       <ul class="finding-evidence" transition:slide={{ duration: ms(200) }}>
         {#each finding.evidence as item, index (index)}
          <li>
           {#if item.withdrawn}
@@ -143,14 +148,14 @@
        <button type="button" disabled={busyFinding === finding.id} onclick={() => { dismissing = dismissing === finding.id ? null : finding.id; }}>Dismiss</button>
       </div>
       {#if reviewing === finding.id}
-       <form class="finding-form" onsubmit={(event) => { event.preventDefault(); void patch(finding, { status: 'reviewed', reviewNote }); }}>
+       <form class="finding-form" transition:slide={{ duration: ms(200) }} onsubmit={(event) => { event.preventDefault(); void patch(finding, { status: 'reviewed', reviewNote }); }}>
         <label for={`review-${finding.id}`}>What did you check, and what did you conclude?</label>
         <textarea id={`review-${finding.id}`} bind:value={reviewNote} maxlength="1000" rows="3"></textarea>
         <div><button disabled={busyFinding === finding.id}>Record review</button><button type="button" onclick={() => reviewing = null}>Cancel</button></div>
        </form>
       {/if}
       {#if dismissing === finding.id}
-       <form class="finding-form" onsubmit={(event) => { event.preventDefault(); void patch(finding, { status: 'dismissed', dismissalReason: dismissReason === 'Other' ? dismissOther : dismissReason }); }}>
+       <form class="finding-form" transition:slide={{ duration: ms(200) }} onsubmit={(event) => { event.preventDefault(); void patch(finding, { status: 'dismissed', dismissalReason: dismissReason === 'Other' ? dismissOther : dismissReason }); }}>
         <label for={`dismiss-${finding.id}`}>Why dismiss this lead?</label>
         <select id={`dismiss-${finding.id}`} bind:value={dismissReason}>{#each DISMISSAL_REASONS as reason (reason)}<option value={reason}>{reason}</option>{/each}</select>
         {#if dismissReason === 'Other'}<input type="text" bind:value={dismissOther} maxlength="300" placeholder="Reason" required />{/if}
@@ -174,7 +179,7 @@
   {#if dismissed.length}
    <button type="button" class="evidence-link" onclick={() => showDismissed = !showDismissed}>{showDismissed ? 'Hide' : 'Show'} {dismissed.length} dismissed</button>
    {#if showDismissed}
-    <ul class="finding-list finding-list-compact">
+    <ul class="finding-list finding-list-compact" transition:slide={{ duration: ms(200) }}>
      {#each dismissed as finding (finding.id)}
       <li class="finding-card finding-dismissed"><h4>{finding.title}</h4><p class="evidence-meta">Dismissed: {finding.dismissalReason}</p>
        <button type="button" class="evidence-link" disabled={busyFinding === finding.id} onclick={() => patch(finding, { status: 'proposed' })}>Reopen</button></li>
@@ -184,3 +189,19 @@
   {/if}
  {/if}
 </section>
+
+<style>
+ /* Motion and feedback only; layout and colour live in projects.css. */
+ .finding-card { animation: nc-rise var(--dur-base) var(--ease-out) both; transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+ @media (hover: hover) { .finding-card:not(.finding-dismissed):hover { box-shadow: var(--shadow-1); } }
+ .finding-card--busy { opacity: 0.7; }
+ .finding-actions button, .finding-form button, .evidence-toolbar button, .evidence-link { transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-instant) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+ .finding-actions button:active:not(:disabled), .finding-form button:active:not(:disabled), .evidence-toolbar button:active:not(:disabled), .evidence-link:active { transform: scale(0.97); }
+ .finding-actions button:focus-visible, .finding-form button:focus-visible, .evidence-toolbar button:focus-visible, .evidence-link:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+ .finding-form textarea, .finding-form input, .finding-form select { transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+ .finding-form textarea:focus-visible, .finding-form input:focus-visible, .finding-form select:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--shadow-focus); }
+ @media (max-width: 760px) {
+  .finding-actions button, .finding-form button, .evidence-toolbar button { min-height: 44px; }
+  .evidence-link { min-height: 44px; display: inline-flex; align-items: center; }
+ }
+</style>

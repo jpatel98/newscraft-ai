@@ -154,3 +154,88 @@
 		</footer>
 	</div>
 {/if}
+
+<style>
+	/* Base layout lives in components.css; this adds motion, press feedback
+	 * and phone sizing. Enter only: the panel unmounts instantly on close. */
+	.sp-backdrop {
+		animation: nc-fade-in var(--dur-base) var(--ease-out) both;
+	}
+	.sp-panel {
+		animation: nc-slide-in-right var(--dur-slow) var(--ease-emphasized) both;
+	}
+	.sp-textarea {
+		transition:
+			border-color var(--dur-fast) var(--ease-std),
+			box-shadow var(--dur-fast) var(--ease-std),
+			background-color var(--dur-fast) var(--ease-std);
+	}
+	.sp-textarea:focus {
+		background: var(--bg-surface);
+	}
+	.sp-counter {
+		font-variant-numeric: tabular-nums;
+		transition: color var(--dur-fast) var(--ease-std);
+	}
+	.sp-error {
+		animation: nc-fade-in var(--dur-base) var(--ease-out) both;
+	}
+	.sp-close,
+	.sp-btn {
+		-webkit-tap-highlight-color: transparent;
+		transition:
+			background-color var(--dur-fast) var(--ease-std),
+			border-color var(--dur-fast) var(--ease-std),
+			color var(--dur-fast) var(--ease-std),
+			transform var(--dur-instant) var(--ease-out);
+	}
+	.sp-close:active,
+	.sp-btn:active:not(:disabled) {
+		transform: translateY(1px) scale(0.98);
+	}
+	.sp-btn--primary:active:not(:disabled) {
+		background: var(--cobalt-700);
+		border-color: var(--cobalt-700);
+	}
+	.sp-btn {
+		min-height: 34px;
+	}
+
+	@media (max-width: 760px) {
+		.sp-panel {
+			width: 100vw;
+			border-left: 0;
+			padding-bottom: env(safe-area-inset-bottom, 0px);
+		}
+		.sp-panel__head {
+			padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
+		}
+		.sp-close {
+			width: 44px;
+			height: 44px;
+			align-items: center;
+			justify-content: center;
+			margin: -8px -10px 0 0;
+		}
+		/* 16px keeps iOS from zooming into the field. */
+		.sp-textarea {
+			font-size: 16px;
+			min-height: 200px;
+		}
+		.sp-foot__actions {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+		}
+		.sp-btn {
+			min-height: 44px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.sp-backdrop,
+		.sp-panel,
+		.sp-error {
+			animation: none;
+		}
+	}
+</style>

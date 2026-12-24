@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$lib/styles/auth.css';
 	let { data, form } = $props<{
 		data: Record<string, never>;
 		form?: { error?: string; message?: string; name?: string; email?: string };
@@ -7,14 +8,17 @@
 	$effect(() => {
 		nameInput?.focus();
 	});
+	let submitting = $state(false);
 </script>
+
+<svelte:window onpageshow={() => (submitting = false)} />
 
 <svelte:head>
 	<title>Create account · NewsCraft</title>
 </svelte:head>
 
-<div class="page page--centered">
-	<form method="post" class="card" autocomplete="on">
+<div class="page page--centered auth">
+	<form method="post" class="card" autocomplete="on" onsubmit={() => (submitting = true)}>
 		<div class="card__eyebrow">NewsCraft · Create account</div>
 		<h1 class="card__title">Create your account.</h1>
 		<p class="card__copy" id="signup-note">
@@ -76,7 +80,8 @@
 			/>
 		</div>
 
-		<button type="submit" class="btn btn--primary" style="width:100%;padding:10px 16px">
+		<button type="submit" class="btn btn--primary auth__submit" aria-busy={submitting}>
+			{#if submitting}<span class="auth__spinner" aria-hidden="true"></span>{/if}
 			Create account
 		</button>
 

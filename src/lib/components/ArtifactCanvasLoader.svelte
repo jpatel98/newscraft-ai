@@ -56,7 +56,8 @@
 			{#if failed}
 				<p role="alert">The interactive view could not load. Available content is shown below.</p>
 			{:else}
-				<p role="status">Loading interactive view…</p>
+				<p class="loader-status" role="status"><span class="loader-bar" aria-hidden="true"></span>Loading interactive view…</p>
+				<div class="loader-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
 			{/if}
 			{#if artifact.status === 'publishing' || artifact.status === 'draft'}
 				<p role="status">Preparing this artifact. The written answer remains available.</p>
@@ -98,17 +99,34 @@
 {/if}
 
 <style>
-	.loader-backdrop { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: rgb(15 23 42 / 28%); }
-	.loader-dialog { box-sizing: border-box; min-width: 0; width: min(980px, 100%); max-height: calc(100dvh - 40px); overflow: auto; padding: 20px; border: 1px solid var(--border-default); border-radius: 14px; background: var(--bg-surface); color: var(--fg-1); }
-	header { display: flex; justify-content: space-between; gap: 12px; }
-	h2 { margin: 4px 0 12px; overflow-wrap: anywhere; }
+	/* Usually on screen for a frame while the canvas code loads: fade in late so a
+	 * fast load never flashes this fallback, and match the canvas's chrome. */
+	.loader-backdrop { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--ink-900) 30%, transparent); animation: nc-fade-in var(--dur-base) var(--ease-out) 140ms both; }
+	.loader-dialog { box-sizing: border-box; min-width: 0; width: min(980px, 100%); max-height: calc(100dvh - 40px); overflow: auto; padding: 18px 20px 20px; border: 1px solid var(--border-default); border-radius: var(--radius-3); background: var(--bg-surface); color: var(--fg-1); box-shadow: var(--shadow-3); }
+	.loader-dialog:focus { outline: none; }
+	header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+	header > div { min-width: 0; }
+	small { color: var(--accent-fg); font: 650 10px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
+	h2 { margin: 4px 0 12px; font: 650 21px/1.2 var(--font-display); overflow-wrap: anywhere; }
+	h3 { margin: 16px 0 6px; font: 650 10.5px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--fg-2); }
 	p { margin-block: 12px; }
+	.loader-status { position: relative; padding-bottom: 10px; border-bottom: 1px solid var(--border-soft); color: var(--fg-3); font: 10.5px var(--font-mono); }
+	.loader-bar { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%); background-size: 200% 100%; animation: nc-shimmer 1.2s linear infinite; }
+	.loader-skeleton { display: grid; gap: 10px; margin: 16px 0; }
+	.loader-skeleton span { display: block; height: 10px; border-radius: var(--radius-1); background: linear-gradient(90deg, var(--bg-raised) 0%, var(--bg-sunken) 50%, var(--bg-raised) 100%); background-size: 200% 100%; animation: nc-shimmer 1.4s linear infinite; }
+	.loader-skeleton span:first-child { height: 180px; }
+	.loader-skeleton span:nth-child(3) { width: 62%; }
 	pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-	table { width: 100%; border-collapse: collapse; text-align: left; }
-	th, td { padding: 6px; border-bottom: 1px solid var(--border-soft); }
+	table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+	caption { padding: 8px 0; text-align: left; color: var(--fg-3); font: 10px var(--font-mono); text-transform: uppercase; }
+	th, td { padding: 6px 8px; border-bottom: 1px solid var(--border-soft); }
 	img { max-width: 100%; height: auto; }
-	button { padding: 8px 12px; border: 1px solid var(--border-default); border-radius: 6px; }
-	.close { flex: 0 0 36px; height: 36px; padding: 0; font-size: 24px; }
-	button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 2px; }
-	@media (max-width: 700px) { .loader-backdrop { padding: 0; } .loader-dialog { width: 100%; max-height: 100dvh; border-radius: 0; } }
+	button { padding: 8px 12px; border: 1px solid var(--border-default); border-radius: var(--radius-1); background: var(--bg-surface); color: var(--fg-2); cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-instant) var(--ease-out); }
+	button:active { transform: scale(0.96); }
+	@media (hover: hover) { button:hover { background: var(--bg-raised); color: var(--fg-1); } }
+	.close { flex: 0 0 34px; width: 34px; height: 34px; padding: 0; font-size: 22px; line-height: 1; }
+	button:focus-visible, a:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+	a { color: var(--accent-fg); }
+	@media (max-width: 760px) { .close { width: 44px; height: 44px; flex-basis: 44px; } button { min-height: 44px; } }
+	@media (max-width: 700px) { .loader-backdrop { padding: 0; } .loader-dialog { width: 100%; max-height: 100dvh; border-radius: 0; padding-top: calc(14px + env(safe-area-inset-top, 0px)); } }
 </style>
