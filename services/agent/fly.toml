@@ -11,6 +11,11 @@ kill_timeout = "30s"
   NEWSCRAFT_AGENT_PUBLIC_HOST = "newscraft-agent.fly.dev"
   NEWSCRAFT_AGENT_RUN_API_URL = "https://agent.newscraftai.com/api/internal/agent/runs"
   NEWSCRAFT_AGENT_MODEL_PROVIDER = "deepseek"
+  # Worst-case prices in USD, used to cap what one answer can spend: per million
+  # input tokens, per million output tokens, and per search call.
+  NEWSCRAFT_AGENT_INPUT_PRICE_CEILING = "0.30"
+  NEWSCRAFT_AGENT_OUTPUT_PRICE_CEILING = "1.20"
+  NEWSCRAFT_AGENT_SEARCH_CALL_PRICE_CEILING = "0.02"
 
 [http_service]
   internal_port = 8000

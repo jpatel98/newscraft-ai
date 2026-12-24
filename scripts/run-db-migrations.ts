@@ -1,7 +1,8 @@
 import postgres from 'postgres';
+import { resolveMigrationDatabaseUrl } from '../src/lib/server/db/database-url';
 import { runMigrations, type MigrationClient } from '../src/lib/server/db/migration-runner';
 
-const databaseUrl = process.env.NEWSCRAFT_TEST_DATABASE_URL || process.env.DATABASE_URL;
+const databaseUrl = resolveMigrationDatabaseUrl(process.env);
 if (!databaseUrl) {
 	throw new Error('DATABASE_URL or NEWSCRAFT_TEST_DATABASE_URL is required for explicit migrations.');
 }

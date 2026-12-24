@@ -1,5 +1,6 @@
 import { env } from '$env/dynamic/private';
 import { sql } from '$lib/server/db';
+import { resolveDatabaseUrl } from './database-url';
 import { getMigrationStatus, missingMigrationStatus, type MigrationStatus } from './migration-status';
 
 interface CheckResult {
@@ -26,7 +27,7 @@ export interface MaintenanceStatus {
 }
 
 function configuredDbPath(): string {
-	return env.DATABASE_URL ? 'Postgres DATABASE_URL' : 'missing DATABASE_URL';
+	return resolveDatabaseUrl(env) ? 'Postgres DATABASE_URL' : 'missing DATABASE_URL';
 }
 
 export async function getMaintenanceStatus(): Promise<MaintenanceStatus> {

@@ -5,12 +5,13 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import * as schema from './schema';
 import { settings } from './schema';
 import { runMigrations, type MigrationClient } from './migration-runner';
+import { resolveDatabaseUrl } from './database-url';
 import { createDatabaseSocketFactory, parseDatabaseUrl } from './socket';
 
 const testDatabaseUrl = process.env.NEWSCRAFT_TEST_DATABASE_URL || '';
 // The explicitly scoped integration-test database wins when supplied, even
 // if a developer shell also has a production DATABASE_URL configured.
-const configuredDatabaseUrl = testDatabaseUrl || env.DATABASE_URL;
+const configuredDatabaseUrl = testDatabaseUrl || resolveDatabaseUrl(env);
 const databaseUrl = configuredDatabaseUrl || 'postgres://invalid:invalid@127.0.0.1:1/invalid';
 const poolMax = Number.parseInt(env.DATABASE_POOL_MAX || '', 10);
 const databaseEndpoint = parseDatabaseUrl(configuredDatabaseUrl);
