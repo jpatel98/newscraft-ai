@@ -1144,9 +1144,12 @@ test.describe('citation evidence UI', () => {
 		await citation.click();
 		const sheet = page.locator('[data-testid="evidence-preview"]');
 		await expect(sheet).toBeVisible();
+		// The sheet slides up; wait for it to land before measuring.
+		await expect
+			.poll(async () => { const b = await sheet.boundingBox(); return b ? Math.abs(b.y + b.height - 844) : 999; })
+			.toBeLessThan(2);
 		const box = await sheet.boundingBox();
 		expect(box).not.toBeNull();
-		expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) - 844)).toBeLessThan(2);
 		expect(box?.width).toBe(390);
 		await page.keyboard.press('Escape');
 

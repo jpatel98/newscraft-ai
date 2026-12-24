@@ -80,30 +80,38 @@
 		{/each}
 	</div>
 
-	<div class="artifact-pane__status" role="status">
-		{#if draft.status === 'generating'}
-			<span class="artifact-pane__pulse" aria-hidden="true"></span>
-			Drafting {title.toLowerCase()}
-		{:else if draft.status === 'error'}
-			The draft could not be completed. The source answer is unchanged.
-		{:else}
-			<Check size="13" strokeWidth={2} aria-hidden="true" />
-			Ready · {draft.citations.length} citation{draft.citations.length === 1 ? '' : 's'}
-		{/if}
+	<div class="artifact-pane__status artifact-pane__status--{draft.status}" role="status">
+		{#key draft.status}
+			<span class="artifact-pane__status-text">
+				{#if draft.status === 'generating'}
+					<span class="artifact-pane__pulse" aria-hidden="true"></span>
+					Drafting {title.toLowerCase()}
+				{:else if draft.status === 'error'}
+					The draft could not be completed. The source answer is unchanged.
+				{:else}
+					<Check size="13" strokeWidth={2} aria-hidden="true" />
+					Ready · {draft.citations.length} citation{draft.citations.length === 1 ? '' : 's'}
+				{/if}
+			</span>
+		{/key}
 	</div>
 
 	<div class="artifact-pane__body" aria-live="polite">
 		{#if draft.content}
-			<Markdown
-				content={draft.content}
-				partial={draft.status === 'generating'}
-				assistant
-				citations={draft.citations}
-				onCitationSelect={(citation, trigger) => (selectedEvidence = { citation, trigger })}
-			/>
+			{#key draft.action}
+				<div class="artifact-pane__content">
+					<Markdown
+						content={draft.content}
+						partial={draft.status === 'generating'}
+						assistant
+						citations={draft.citations}
+						onCitationSelect={(citation, trigger) => (selectedEvidence = { citation, trigger })}
+					/>
+				</div>
+			{/key}
 		{:else if draft.status === 'generating'}
 			<div class="artifact-pane__skeleton" aria-hidden="true">
-				<span></span><span></span><span></span>
+				<span></span><span></span><span></span><span></span><span></span>
 			</div>
 		{/if}
 	</div>
@@ -112,10 +120,15 @@
 		<button
 			type="button"
 			class="artifact-pane__button"
+			class:artifact-pane__button--done={copyState === 'success'}
 			onclick={copyArtifact}
 			disabled={!draft.content}
 		>
-			<Copy size="14" strokeWidth={1.7} aria-hidden="true" />
+			{#if copyState === 'success'}
+				<Check size="14" strokeWidth={2} aria-hidden="true" />
+			{:else}
+				<Copy size="14" strokeWidth={1.7} aria-hidden="true" />
+			{/if}
 			<span aria-live="polite">
 				{copyState === 'success' ? 'Copied' : copyState === 'error' ? 'Copy failed' : 'Copy'}
 			</span>
@@ -154,24 +167,26 @@
 		border-left: 1px solid var(--border-default);
 		background: var(--bg-surface);
 		color: var(--fg-1);
+		animation: nc-slide-in-right var(--dur-slow) var(--ease-emphasized) both;
 	}
 	.artifact-pane__header {
 		display: flex;
 		align-items: flex-start;
 		justify-content: space-between;
-		gap: 14px;
-		padding: 16px 18px 12px;
+		gap: var(--space-3);
+		padding: var(--space-4) 18px var(--space-3);
 	}
+	.artifact-pane__header > div { min-width: 0; }
 	.artifact-pane__eyebrow {
 		font-family: var(--font-mono);
 		font-size: 10px;
 		font-weight: 650;
 		color: var(--accent-fg);
 		text-transform: uppercase;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.06em;
 	}
 	.artifact-pane h2 {
-		margin: 3px 0 0;
+		margin: 4px 0 0;
 		font-family: var(--font-display);
 		font-size: 18px;
 		line-height: 1.2;
@@ -188,16 +203,22 @@
 		background: transparent;
 		color: var(--fg-2);
 		cursor: pointer;
+		transition:
+			background-color var(--dur-fast) var(--ease-out),
+			border-color var(--dur-fast) var(--ease-out),
+			color var(--dur-fast) var(--ease-out),
+			transform var(--dur-instant) var(--ease-out);
 	}
 	.artifact-pane__formats {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 4px;
-		padding: 0 18px 12px;
+		padding: 0 18px var(--space-3);
 	}
 	.artifact-pane__format {
+		position: relative;
 		min-height: 34px;
-		padding: 5px 8px;
+		padding: 5px 8px 5px 10px;
 		border: 1px solid var(--border-soft);
 		border-radius: var(--radius-1);
 		background: var(--bg-page);
@@ -207,42 +228,60 @@
 		letter-spacing: 0;
 		text-align: left;
 		cursor: pointer;
+		transition:
+			background-color var(--dur-fast) var(--ease-out),
+			border-color var(--dur-fast) var(--ease-out),
+			color var(--dur-fast) var(--ease-out),
+			box-shadow var(--dur-fast) var(--ease-out),
+			transform var(--dur-instant) var(--ease-out);
 	}
 	.artifact-pane__format--active {
 		border-color: var(--cobalt-500);
 		background: color-mix(in srgb, var(--cobalt-100) 55%, var(--bg-surface));
 		color: var(--cobalt-700);
 		font-weight: 650;
+		box-shadow: inset 2px 0 0 var(--cobalt-500);
 	}
 	.artifact-pane__format:disabled {
 		cursor: default;
 		opacity: 0.65;
 	}
 	.artifact-pane__status {
-		min-height: 35px;
+		min-height: 36px;
 		display: flex;
 		align-items: center;
-		gap: 7px;
-		padding: 8px 18px;
+		padding: 6px 18px;
 		border-block: 1px solid var(--border-soft);
+		background: var(--bg-page);
 		font-family: var(--font-mono);
 		font-size: 10.5px;
 		color: var(--fg-3);
 		letter-spacing: 0;
+		transition: color var(--dur-base) var(--ease-out);
+	}
+	.artifact-pane__status--ready { color: var(--signal-700); }
+	.artifact-pane__status--error { color: var(--flag-700); }
+	.artifact-pane__status-text {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		animation: nc-fade-in var(--dur-base) var(--ease-out) both;
 	}
 	.artifact-pane__pulse {
 		width: 7px;
 		height: 7px;
 		border-radius: 50%;
 		background: var(--cobalt-500);
-		animation: artifact-pulse 1.2s ease-in-out infinite;
+		animation: nc-pulse-dot 1.2s var(--ease-std) infinite;
 	}
 	.artifact-pane__body {
 		overflow-y: auto;
+		overscroll-behavior: contain;
 		padding: 18px;
 		font-size: 14px;
-		line-height: 1.55;
+		line-height: 1.6;
 	}
+	.artifact-pane__content { animation: nc-rise var(--dur-slow) var(--ease-out) both; }
 	.artifact-pane__skeleton {
 		display: grid;
 		gap: 10px;
@@ -250,14 +289,18 @@
 	.artifact-pane__skeleton span {
 		height: 10px;
 		border-radius: var(--radius-1);
-		background: var(--bg-raised);
+		background: linear-gradient(90deg, var(--bg-raised) 0%, var(--bg-sunken) 50%, var(--bg-raised) 100%);
+		background-size: 200% 100%;
+		animation: nc-shimmer 1.4s linear infinite;
 	}
-	.artifact-pane__skeleton span:nth-child(2) { width: 88%; }
-	.artifact-pane__skeleton span:nth-child(3) { width: 64%; }
+	.artifact-pane__skeleton span:nth-child(1) { width: 42%; height: 14px; margin-bottom: 6px; }
+	.artifact-pane__skeleton span:nth-child(3) { width: 92%; }
+	.artifact-pane__skeleton span:nth-child(4) { width: 88%; }
+	.artifact-pane__skeleton span:nth-child(5) { width: 60%; }
 	.artifact-pane__footer {
 		display: flex;
 		gap: 8px;
-		padding: 12px 18px;
+		padding: var(--space-3) 18px calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
 		border-top: 1px solid var(--border-default);
 		background: var(--bg-page);
 	}
@@ -275,14 +318,33 @@
 		font-size: 10.5px;
 		letter-spacing: 0;
 		cursor: pointer;
+		transition:
+			background-color var(--dur-fast) var(--ease-out),
+			border-color var(--dur-fast) var(--ease-out),
+			color var(--dur-fast) var(--ease-out),
+			transform var(--dur-instant) var(--ease-out);
 	}
+	.artifact-pane__button--done { border-color: var(--signal-500); color: var(--signal-700); }
 	.artifact-pane__button:disabled { opacity: 0.5; cursor: default; }
-	.artifact-pane__icon:hover,
-	.artifact-pane__button:hover:not(:disabled) { background: var(--bg-raised); color: var(--fg-1); }
+	@media (hover: hover) {
+		.artifact-pane__icon:hover,
+		.artifact-pane__button:hover:not(:disabled) { border-color: var(--border-default); background: var(--bg-raised); color: var(--fg-1); }
+		.artifact-pane__format:hover:not(:disabled):not(.artifact-pane__format--active) { border-color: var(--border-default); background: var(--bg-surface); color: var(--fg-1); }
+	}
+	.artifact-pane__icon:active,
+	.artifact-pane__button:active:not(:disabled),
+	.artifact-pane__format:active:not(:disabled) { transform: scale(0.97); }
 	.artifact-pane__icon:focus-visible,
 	.artifact-pane__format:focus-visible,
 	.artifact-pane__button:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
-	@keyframes artifact-pulse { 50% { opacity: 0.35; } }
-	@media (prefers-reduced-motion: reduce) { .artifact-pane__pulse { animation: none; } }
-	.artifact-pane__footer { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+	@media (max-width: 760px) {
+		.artifact-pane__header { padding-inline: var(--space-4); }
+		.artifact-pane__formats,
+		.artifact-pane__status,
+		.artifact-pane__footer { padding-inline: var(--space-4); }
+		.artifact-pane__body { padding: var(--space-4); }
+		.artifact-pane__icon { width: 44px; height: 44px; flex-basis: 44px; }
+		.artifact-pane__format { min-height: 44px; font-size: 12.5px; }
+		.artifact-pane__button { min-height: 44px; flex: 1 1 0; justify-content: center; font-size: 12px; }
+	}
 </style>

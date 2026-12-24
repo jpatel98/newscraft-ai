@@ -1,16 +1,20 @@
 <script lang="ts">
+	import '$lib/styles/auth.css';
 	let { data, form } = $props<{
 		data: { available: boolean };
 		form?: { error?: string; email?: string; sent?: boolean };
 	}>();
+	let submitting = $state(false);
 </script>
+
+<svelte:window onpageshow={() => (submitting = false)} />
 
 <svelte:head>
 	<title>Reset password · NewsCraft</title>
 </svelte:head>
 
-<div class="page page--centered">
-	<form method="post" class="card" autocomplete="on">
+<div class="page page--centered auth">
+	<form method="post" class="card" autocomplete="on" onsubmit={() => (submitting = true)}>
 		<div class="card__eyebrow">NewsCraft · Reset password</div>
 		<h1 class="card__title">Reset your password.</h1>
 
@@ -37,7 +41,8 @@
 					required
 				/>
 			</div>
-			<button type="submit" class="btn btn--primary" style="width:100%;padding:10px 16px">
+			<button type="submit" class="btn btn--primary auth__submit" aria-busy={submitting}>
+				{#if submitting}<span class="auth__spinner" aria-hidden="true"></span>{/if}
 				Send reset link
 			</button>
 		{/if}

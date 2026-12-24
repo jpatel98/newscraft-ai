@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { isCitationUrl, type CitationRecord } from '@newscraft/shared';
 	import { resolvableCitationRecordForNumber } from '$lib/utils/tool-metadata';
+	import { flip } from 'svelte/animate';
+	import { cubicOut } from 'svelte/easing';
+	import { crossfade, fade, fly, slide } from 'svelte/transition';
+	import ChevronDown from 'lucide-svelte/icons/chevron-down';
 	import Copy from 'lucide-svelte/icons/copy';
 	import RefreshCw from 'lucide-svelte/icons/refresh-cw';
 	import X from 'lucide-svelte/icons/x';
@@ -100,6 +104,33 @@
 	let selectedEvidence = $state<{ citation: CitationRecord; trigger: HTMLElement } | null>(null);
 
 	const groups = $derived(groupLedgerClaims(claims, { openChecksOnly }));
+	/** Every claim by air bucket, unfiltered: drives the summary bar under the title. */
+	const summary = $derived(groupLedgerClaims(claims));
+
+	// ---- Motion ----
+	// Svelte transitions run on the Web Animations API, which the global
+	// reduced-motion CSS rule does not reach, so gate their durations here.
+	const reduceMotion =
+		typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+	const ms = (duration: number) => (reduceMotion ? 0 : duration);
+	/** Claims glide from their old group to the new one when their status changes. */
+	const [send, receive] = crossfade({
+		duration: (distance) => ms(Math.min(320, Math.max(200, Math.sqrt(distance) * 14))),
+		easing: cubicOut,
+		fallback: () => ({
+			duration: ms(180),
+			easing: cubicOut,
+			css: (t) => `opacity: ${t}; transform: translateY(${(1 - t) * 6}px)`
+		})
+	});
+	/** The claim a person just changed: highlighted briefly where it lands. */
+	let flashId = $state<string | null>(null);
+	let flashTimer: ReturnType<typeof setTimeout> | null = null;
+	function flash(claimId: string) {
+		flashId = claimId;
+		if (flashTimer) clearTimeout(flashTimer);
+		flashTimer = setTimeout(() => (flashId = null), 1200);
+	}
 	const openCheckCount = $derived(claims.filter((claim) => claim.needs_check).length);
 	const changeLines = $derived(ledgerChangeLines(changes, claims));
 	const citationByNumber = $derived(
@@ -142,6 +173,7 @@
 		reviewError = null;
 		try {
 			await onReview(claimId, input);
+			flash(claimId);
 		} catch {
 			reviewError = { id: claimId, message: "Couldn't save that. Try again." };
 		} finally {
@@ -283,15 +315,39 @@
 		><span aria-hidden="true"></span></button>
 	{/if}
 	<header class="story-pane__header">
-		<div>
+		<div class="story-pane__heading">
 			<div class="story-pane__eyebrow">Story ledger · this chat</div>
 			<h2 title={title || undefined}>{title || 'Untitled chat'}</h2>
+			{#if summary.length}
+				<div
+					class="story-summary"
+					data-testid="story-ledger-summary"
+					role="img"
+					aria-label={summary.map((group) => `${group.claims.length} ${group.label}`).join(', ')}
+				>
+					<div class="story-summary__bar">
+						{#each summary as group (group.bucket)}
+							<span
+								class="story-summary__segment story-summary__segment--{group.bucket}"
+								style="flex-grow: {group.claims.length}"
+								title="{group.claims.length} {group.label}"
+							></span>
+						{/each}
+					</div>
+					<div class="story-summary__legend" aria-hidden="true">
+						{#each summary as group (group.bucket)}
+							<span class="story-summary__key story-summary__key--{group.bucket}">{group.claims.length} {group.label}</span>
+						{/each}
+					</div>
+				</div>
+			{/if}
 		</div>
 		<div class="story-pane__header-actions">
 			{#if onRefresh}
 				<button
 					type="button"
 					class="story-pane__icon"
+					class:story-pane__icon--spinning={loading}
 					onclick={onRefresh}
 					disabled={loading}
 					aria-label="Refresh story ledger"
@@ -318,7 +374,12 @@
 
 	<div class="story-pane__body">
 		{#if changeLines.length && !openChecksOnly}
-			<section class="story-changes" data-testid="story-ledger-changes" aria-label="Changed since you last looked">
+			<section
+				class="story-changes"
+				data-testid="story-ledger-changes"
+				aria-label="Changed since you last looked"
+				transition:slide={{ duration: ms(200), easing: cubicOut }}
+			>
 				<div class="story-changes__head">
 					<h3>Changed since you last looked<span>{changeLines.length}</span></h3>
 					{#if onMarkSeen}
@@ -334,13 +395,27 @@
 		{/if}
 		{#if error}
 			<p class="story-pane__empty" role="alert">{error}</p>
+		{:else if loading && !claims.length}
+			<div class="story-skeleton" aria-hidden="true">
+				<span class="story-skeleton__title"></span>
+				{#each [0, 1, 2] as row (row)}
+					<div class="story-skeleton__row">
+						<span></span><span></span><span class="story-skeleton__meta"></span>
+					</div>
+				{/each}
+			</div>
 		{:else if !claims.length}
 			<p class="story-pane__empty">No facts recorded in this chat yet. The ledger fills as answers here are researched.</p>
 		{:else if !groups.length}
 			<p class="story-pane__empty">No claims need a check right now.</p>
 		{:else}
 			{#each groups as group (group.bucket)}
-				<section class="story-group" aria-label={group.label} data-bucket={group.bucket}>
+				<section
+					class="story-group"
+					aria-label={group.label}
+					data-bucket={group.bucket}
+					transition:fade|global={{ duration: ms(160) }}
+				>
 					<h3 class="story-group__title story-group__title--{group.bucket}">
 						{group.label}<span>{group.claims.length}</span>
 					</h3>
@@ -348,7 +423,12 @@
 						{#each group.claims as claim (claim.id)}
 							{@const attribution = attributionFor(claim)}
 							{@const dx = swipe?.id === claim.id ? swipe.dx : 0}
-							<li class="story-claim-row">
+							<li
+								class="story-claim-row"
+								in:receive|global={{ key: claim.id }}
+								out:send|global={{ key: claim.id }}
+								animate:flip={{ duration: ms(220), easing: cubicOut }}
+							>
 								{#if sheet && onReview && dx !== 0}
 									<span
 										class="story-claim__swipe-hint story-claim__swipe-hint--{dx > 0 ? 'check' : 'flag'}"
@@ -363,6 +443,8 @@
 									class="story-claim"
 									data-testid="story-claim"
 									class:story-claim--swiping={dx !== 0}
+									class:story-claim--flash={flashId === claim.id}
+									class:story-claim--saving={savingId === claim.id}
 									style={dx !== 0 ? `transform: translateX(${dx}px)` : undefined}
 									onpointerdown={(event) => onClaimDown(event, claim.id)}
 									onpointermove={onClaimMove}
@@ -376,7 +458,10 @@
 									<p class="story-claim__say" data-testid="story-claim-say">Say: “{attribution.phrase}”</p>
 								{/if}
 								<div class="story-claim__meta">
-									<span class="story-claim__status-tag story-claim__status-tag--{claim.status}">{LEDGER_STATUS_LABELS[claim.status]}</span>
+									{#if !onReview}
+										<!-- With review controls, the status picker below shows the status. -->
+										<span class="story-claim__status-tag story-claim__status-tag--{claim.status}">{LEDGER_STATUS_LABELS[claim.status]}</span>
+									{/if}
 									{#if claim.suggested_status && claim.suggested_status !== claim.status && !claim.reviewed_by}
 										<span title="What the research said before the sources were weighed">model said {LEDGER_STATUS_LABELS[claim.suggested_status].toLowerCase()}</span>
 									{/if}
@@ -408,30 +493,34 @@
 								{/if}
 								{#if onReview}
 									<div class="story-claim__actions">
+										<span class="story-claim__status-wrap story-claim__status-wrap--{claim.status}">
+											<select
+												class="story-claim__status"
+												aria-label="Change status"
+												value={claim.status}
+												disabled={savingId !== null}
+												onchange={(event) => {
+													const next = (event.currentTarget as HTMLSelectElement).value as LedgerStatus;
+													if (next !== claim.status) void review(claim.id, { status: next });
+												}}
+											>
+												{#each LEDGER_STATUSES as status (status)}
+													<option value={status}>{LEDGER_STATUS_LABELS[status]}</option>
+												{/each}
+											</select>
+											<ChevronDown size="12" strokeWidth={2} aria-hidden="true" />
+										</span>
 										<button
 											type="button"
 											class="story-claim__action"
+											class:story-claim__action--primary={claim.needs_check}
 											disabled={savingId !== null}
 											onclick={() => review(claim.id, { needs_check: !claim.needs_check })}
 										>{claim.needs_check ? 'Mark checked' : 'Flag for check'}</button>
-										<select
-											class="story-claim__status"
-											aria-label="Change status"
-											value={claim.status}
-											disabled={savingId !== null}
-											onchange={(event) => {
-												const next = (event.currentTarget as HTMLSelectElement).value as LedgerStatus;
-												if (next !== claim.status) void review(claim.id, { status: next });
-											}}
-										>
-											{#each LEDGER_STATUSES as status (status)}
-												<option value={status}>{LEDGER_STATUS_LABELS[status]}</option>
-											{/each}
-										</select>
-										{#if savingId === claim.id}<span class="story-claim__saving" role="status">Saving…</span>{/if}
+										{#if savingId === claim.id}<span class="story-claim__saving" role="status" in:fade={{ duration: ms(120) }}>Saving…</span>{/if}
 									</div>
 									{#if reviewError?.id === claim.id}
-										<p class="story-claim__error" role="alert">{reviewError.message}</p>
+										<p class="story-claim__error" role="alert" in:fly={{ y: -4, duration: ms(160) }}>{reviewError.message}</p>
 									{/if}
 								{/if}
 								</div>
@@ -445,7 +534,13 @@
 
 	<footer class="story-pane__footer">
 		{#if draft}
-			<section class="story-draft" data-testid="story-copy-draft" aria-label="{COPY_FORMAT_LABELS[draft.format]} draft">
+			<section
+				class="story-draft"
+				data-testid="story-copy-draft"
+				aria-label="{COPY_FORMAT_LABELS[draft.format]} draft"
+				in:fly={{ y: 8, duration: ms(200), easing: cubicOut }}
+				out:fade={{ duration: ms(120) }}
+			>
 				<div class="story-draft__head">
 					<span>{COPY_FORMAT_LABELS[draft.format]} from the ledger</span>
 					<button type="button" class="story-pane__icon" onclick={() => (draft = null)} aria-label="Close draft">
@@ -462,7 +557,7 @@
 				</button>
 			</section>
 		{/if}
-		{#if writeError}<p class="story-draft__error" role="alert">{writeError}</p>{/if}
+		{#if writeError}<p class="story-draft__error" role="alert" in:fade={{ duration: ms(160) }}>{writeError}</p>{/if}
 		<div class="story-pane__actions">
 		{#if onWriteCopy}
 			<span class="story-pane__write-label">Write</span>
@@ -507,16 +602,17 @@
 		border-left: 1px solid var(--border-default);
 		background: var(--bg-surface);
 		color: var(--fg-1);
+		animation: nc-slide-in-right var(--dur-slow) var(--ease-emphasized) both;
 	}
 	.story-pane__header {
 		display: flex;
 		align-items: flex-start;
 		justify-content: space-between;
-		gap: 14px;
-		padding: 16px 18px 12px;
+		gap: var(--space-3);
+		padding: var(--space-4) 18px var(--space-3);
 	}
-
-	.story-pane__header > div:first-child {
+	.story-pane__heading {
+		flex: 1 1 auto;
 		min-width: 0;
 	}
 	.story-pane__header-actions { display: flex; gap: 6px; }
@@ -526,10 +622,10 @@
 		font-weight: 650;
 		color: var(--accent-fg);
 		text-transform: uppercase;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.06em;
 	}
 	.story-pane h2 {
-		margin: 3px 0 0;
+		margin: 4px 0 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -538,6 +634,56 @@
 		line-height: 1.2;
 		letter-spacing: 0;
 	}
+
+	/* ---- Status summary: one bar, one segment per air bucket ---- */
+	.story-summary {
+		margin-top: 10px;
+		display: grid;
+		gap: 6px;
+		animation: nc-fade-in var(--dur-base) var(--ease-out) both;
+	}
+	.story-summary__bar {
+		display: flex;
+		gap: 2px;
+		height: 4px;
+		overflow: hidden;
+		border-radius: var(--radius-1);
+		background: var(--bg-raised);
+	}
+	.story-summary__segment {
+		flex: 1 1 0;
+		min-width: 6px;
+		background: currentColor;
+		transition: flex-grow var(--dur-slow) var(--ease-std);
+	}
+	.story-summary__legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 12px;
+		font-family: var(--font-mono);
+		font-size: 10px;
+		color: var(--fg-3);
+		letter-spacing: 0.02em;
+	}
+	.story-summary__key { display: inline-flex; align-items: center; gap: 5px; }
+	.story-summary__key::before {
+		content: '';
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--key-color, currentColor);
+	}
+	/* Same colours as the Story button's meter: green airs, blue airs with attribution, red holds, amber needs a look. */
+	.story-summary__segment--safe { color: var(--signal-500); }
+	.story-summary__segment--careful { color: var(--cobalt-500); }
+	.story-summary__segment--hold { color: var(--flag-500); }
+	.story-summary__segment--check { color: var(--caution-500); }
+	.story-summary__key--safe { --key-color: var(--signal-500); }
+	.story-summary__key--careful { --key-color: var(--cobalt-500); }
+	.story-summary__key--hold { --key-color: var(--flag-500); }
+	.story-summary__key--check { --key-color: var(--caution-500); }
+
+	/* ---- Buttons ---- */
 	.story-pane__icon {
 		width: 32px;
 		height: 32px;
@@ -549,31 +695,122 @@
 		background: transparent;
 		color: var(--fg-2);
 		cursor: pointer;
+		transition:
+			background-color var(--dur-fast) var(--ease-out),
+			border-color var(--dur-fast) var(--ease-out),
+			color var(--dur-fast) var(--ease-out),
+			transform var(--dur-instant) var(--ease-out);
 	}
+	.story-pane__icon--spinning :global(svg) { animation: story-spin 900ms linear infinite; }
+	@keyframes story-spin { to { transform: rotate(360deg); } }
+	.story-pane__button {
+		min-height: 34px;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 0 10px;
+		border: 1px solid var(--border-default);
+		border-radius: var(--radius-1);
+		background: var(--bg-surface);
+		color: var(--fg-2);
+		font-family: var(--font-mono);
+		font-size: 10.5px;
+		cursor: pointer;
+		transition:
+			background-color var(--dur-fast) var(--ease-out),
+			border-color var(--dur-fast) var(--ease-out),
+			color var(--dur-fast) var(--ease-out),
+			transform var(--dur-instant) var(--ease-out);
+	}
+	.story-pane__button:disabled,
+	.story-pane__icon:disabled { opacity: 0.5; cursor: default; }
+	@media (hover: hover) {
+		.story-pane__icon:hover:not(:disabled),
+		.story-pane__button:hover:not(:disabled) {
+			border-color: var(--border-default);
+			background: var(--bg-raised);
+			color: var(--fg-1);
+		}
+	}
+	.story-pane__icon:active:not(:disabled),
+	.story-pane__button:active:not(:disabled) { transform: scale(0.96); background: var(--bg-sunken); }
+
+	/* ---- Toolbar ---- */
 	.story-pane__toolbar {
-		min-height: 35px;
+		min-height: 36px;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 10px;
-		padding: 8px 18px;
+		padding: 6px 18px;
 		border-block: 1px solid var(--border-soft);
+		background: var(--bg-page);
 		font-family: var(--font-mono);
 		font-size: 10.5px;
 		color: var(--fg-3);
 	}
-	.story-pane__toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+	.story-pane__toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 28px;
+		cursor: pointer;
+		color: var(--fg-2);
+	}
+	.story-pane__toggle input { accent-color: var(--accent); margin: 0; }
+	.story-pane__toggle input:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
 	.story-pane__count {
 		min-width: 16px;
 		padding: 0 5px;
-		border-radius: 8px;
+		border-radius: var(--radius-pill);
 		background: var(--bg-raised);
 		text-align: center;
+		font-variant-numeric: tabular-nums;
 	}
-	.story-pane__body { overflow-y: auto; padding: 14px 18px; font-size: 14px; line-height: 1.5; }
-	.story-pane__empty { margin: 0; color: var(--fg-3); font-size: 13px; }
-	.story-group + .story-group { margin-top: 18px; }
-	.story-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+	.story-pane__status { font-variant-numeric: tabular-nums; }
+
+	/* ---- Body ---- */
+	.story-pane__body {
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: var(--space-4) 18px;
+		font-size: 14px;
+		line-height: 1.5;
+	}
+	.story-pane__empty {
+		margin: 0;
+		padding: var(--space-6) var(--space-2);
+		color: var(--fg-3);
+		font-size: 13px;
+		text-align: center;
+		animation: nc-fade-in var(--dur-base) var(--ease-out) both;
+	}
+
+	/* Loading skeleton */
+	.story-skeleton { display: grid; gap: 10px; }
+	.story-skeleton span,
+	.story-skeleton__title {
+		display: block;
+		height: 10px;
+		border-radius: var(--radius-1);
+		background: linear-gradient(90deg, var(--bg-raised) 0%, var(--bg-sunken) 50%, var(--bg-raised) 100%);
+		background-size: 200% 100%;
+		animation: nc-shimmer 1.4s linear infinite;
+	}
+	.story-skeleton__title { width: 30%; height: 8px; }
+	.story-skeleton__row {
+		display: grid;
+		gap: 8px;
+		padding: 12px;
+		border: 1px solid var(--border-soft);
+		border-radius: var(--radius-1);
+	}
+	.story-skeleton__row span:nth-child(2) { width: 82%; }
+	.story-skeleton__row .story-skeleton__meta { width: 44%; height: 8px; }
+
+	/* Groups */
+	.story-group + .story-group { margin-top: 20px; }
+	.story-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 	.story-group__title {
 		display: flex;
 		align-items: center;
@@ -582,11 +819,11 @@
 		font-family: var(--font-mono);
 		font-size: 10.5px;
 		font-weight: 650;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		color: var(--fg-2);
 	}
-	.story-group__title span { color: var(--fg-3); font-weight: 500; }
+	.story-group__title span { color: var(--fg-3); font-weight: 500; font-variant-numeric: tabular-nums; }
 	.story-group__title::before {
 		content: '';
 		width: 8px;
@@ -594,24 +831,26 @@
 		border-radius: 50%;
 		background: currentColor;
 	}
+	.story-group__title::after {
+		content: '';
+		flex: 1 1 auto;
+		height: 1px;
+		background: var(--border-soft);
+	}
 	/* Same colours as the Story button's meter: green airs, blue airs with attribution, red holds, amber needs a look. */
 	.story-group__title--safe { color: var(--signal-700); }
 	.story-group__title--careful { color: var(--cobalt-700); }
 	.story-group__title--hold { color: var(--flag-700); }
 	.story-group__title--check { color: var(--caution-700); }
-	.story-claim__say {
-		margin: 4px 0 0;
-		font-size: 12.5px;
-		color: var(--cobalt-700);
-	}
-	.story-claim__status-tag { font-weight: 650; color: var(--fg-2); }
-	.story-claim__status-tag--retracted { text-decoration: line-through; }
+
+	/* Changes since last look */
 	.story-changes {
 		margin-bottom: 18px;
 		padding: 10px 12px;
 		border: 1px solid var(--border-default);
+		border-left: 2px solid var(--accent);
 		border-radius: var(--radius-1);
-		background: var(--bg-raised);
+		background: var(--accent-soft);
 		font-size: 12.5px;
 	}
 	.story-changes__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -622,13 +861,15 @@
 		font-family: var(--font-mono);
 		font-size: 10.5px;
 		font-weight: 650;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		color: var(--fg-2);
 	}
 	.story-changes h3 span { color: var(--fg-3); font-weight: 500; }
 	.story-changes ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 	.story-changes__what { font-family: var(--font-mono); font-size: 10.5px; font-weight: 650; color: var(--accent-fg); }
+
+	/* Claim rows */
 	.story-claim-row { position: relative; }
 	.story-claim {
 		position: relative;
@@ -636,8 +877,34 @@
 		border: 1px solid var(--border-soft);
 		border-radius: var(--radius-1);
 		background: var(--bg-page);
+		transition:
+			border-color var(--dur-fast) var(--ease-out),
+			background-color var(--dur-base) var(--ease-out),
+			opacity var(--dur-fast) var(--ease-out);
 	}
-	.story-claim__text { margin: 0; }
+	@media (hover: hover) {
+		.story-claim:hover { border-color: var(--border-default); background: var(--bg-surface); }
+	}
+	.story-claim:focus-within { border-color: var(--border-default); }
+	.story-claim--saving { opacity: 0.72; }
+	.story-claim--flash { animation: story-claim-flash 1.1s var(--ease-out); }
+	@keyframes story-claim-flash {
+		0%, 25% {
+			background-color: var(--accent-soft);
+			border-color: var(--cobalt-300);
+			box-shadow: inset 2px 0 0 var(--accent);
+		}
+		100% { box-shadow: inset 2px 0 0 transparent; }
+	}
+	.story-claim__text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--fg-1); }
+	.story-claim__say {
+		margin: 4px 0 0;
+		font-size: 12.5px;
+		line-height: 1.45;
+		color: var(--cobalt-700);
+	}
+	.story-claim__status-tag { font-weight: 650; color: var(--fg-2); }
+	.story-claim__status-tag--retracted { text-decoration: line-through; }
 	.story-claim__meta {
 		display: flex;
 		flex-wrap: wrap;
@@ -656,7 +923,15 @@
 		color: var(--accent-fg);
 		font: inherit;
 		cursor: pointer;
+		transition:
+			background-color var(--dur-fast) var(--ease-out),
+			border-color var(--dur-fast) var(--ease-out),
+			transform var(--dur-instant) var(--ease-out);
 	}
+	@media (hover: hover) {
+		.story-claim__chip:not(.story-claim__chip--plain):hover { border-color: var(--cobalt-300); background: var(--accent-soft); }
+	}
+	.story-claim__chip:not(.story-claim__chip--plain):active { transform: scale(0.95); }
 	.story-claim__chip--plain { color: var(--fg-3); cursor: default; }
 	.story-claim__check {
 		padding: 1px 6px;
@@ -669,7 +944,7 @@
 		margin: 6px 0 0;
 		font-family: var(--font-mono);
 		font-size: 10.5px;
-		color: var(--fg-2);
+		color: var(--fg-3);
 	}
 	.story-claim__actions {
 		display: flex;
@@ -677,6 +952,8 @@
 		align-items: center;
 		gap: 6px;
 		margin-top: 8px;
+		padding-top: 8px;
+		border-top: 1px dashed var(--border-soft);
 	}
 	.story-claim__action,
 	.story-claim__status {
@@ -689,48 +966,96 @@
 		font-family: var(--font-mono);
 		font-size: 10.5px;
 		cursor: pointer;
+		transition:
+			background-color var(--dur-fast) var(--ease-out),
+			border-color var(--dur-fast) var(--ease-out),
+			color var(--dur-fast) var(--ease-out),
+			transform var(--dur-instant) var(--ease-out);
 	}
-	.story-claim__action:hover:not(:disabled),
-	.story-claim__status:hover:not(:disabled) { background: var(--bg-raised); color: var(--fg-1); }
+	.story-claim__action { margin-left: auto; }
+	/* The one action the claim is waiting on gets the accent. */
+	.story-claim__action--primary {
+		border-color: var(--accent);
+		background: var(--accent);
+		color: var(--fg-on-accent);
+		font-weight: 650;
+	}
+	/* Status picker reads as the claim's status tag, with a quiet chevron. */
+	.story-claim__status-wrap {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		color: var(--fg-2);
+	}
+	.story-claim__status-wrap :global(svg) {
+		position: absolute;
+		right: 7px;
+		pointer-events: none;
+		opacity: 0.7;
+	}
+	.story-claim__status {
+		appearance: none;
+		-webkit-appearance: none;
+		padding-right: 24px;
+		border-color: var(--border-soft);
+		background: transparent;
+		color: inherit;
+		font-weight: 650;
+	}
+	.story-claim__status-wrap--retracted .story-claim__status { text-decoration: line-through; }
+	@media (hover: hover) {
+		.story-claim__action:hover:not(:disabled):not(.story-claim__action--primary),
+		.story-claim__status:hover:not(:disabled) { border-color: var(--border-default); background: var(--bg-raised); color: var(--fg-1); }
+		.story-claim__action--primary:hover:not(:disabled) { border-color: var(--accent-hover); background: var(--accent-hover); }
+	}
+	.story-claim__action:active:not(:disabled),
+	.story-claim__status:active:not(:disabled) { transform: scale(0.97); }
+	.story-claim__action--primary:active:not(:disabled) { background: var(--accent-press); border-color: var(--accent-press); }
 	.story-claim__action:disabled,
 	.story-claim__status:disabled { opacity: 0.5; cursor: default; }
 	.story-claim__action:focus-visible,
 	.story-claim__status:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
 	.story-claim__saving { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-3); }
-	.story-claim__error { margin: 6px 0 0; font-size: 12px; color: var(--danger-fg, var(--fg-1)); }
+	.story-claim__saving::before {
+		content: '';
+		display: inline-block;
+		width: 6px;
+		height: 6px;
+		margin-right: 6px;
+		border-radius: 50%;
+		background: var(--accent);
+		vertical-align: middle;
+		animation: nc-pulse-dot 1s var(--ease-std) infinite;
+	}
+	.story-claim__error { margin: 6px 0 0; font-size: 12px; color: var(--danger-fg, var(--flag-700)); }
+
+	/* ---- Footer ---- */
 	.story-pane__footer {
 		display: grid;
 		gap: 8px;
-		padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+		padding: var(--space-3) 18px calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
 		border-top: 1px solid var(--border-default);
 		background: var(--bg-page);
 	}
 	.story-pane__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 	.story-pane__write-label { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.06em; }
-	.story-draft { display: grid; gap: 6px; max-height: 40vh; overflow: auto; padding: 10px; border: 1px solid var(--border-default); border-radius: var(--radius-1); background: var(--bg-surface); }
-	.story-draft__head { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.06em; }
-	.story-draft__text { margin: 0; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; color: var(--fg-1); }
-	.story-draft__note { margin: 0; font-size: 12px; color: var(--fg-3); }
-	.story-draft__note:empty { display: none; }
-	.story-draft__error { margin: 0; font-size: 12px; color: var(--danger-fg); }
-	.story-pane__button {
-		min-height: 34px;
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		padding: 0 10px;
+	.story-draft {
+		display: grid;
+		gap: 8px;
+		max-height: 40vh;
+		overflow: auto;
+		padding: var(--space-3);
 		border: 1px solid var(--border-default);
 		border-radius: var(--radius-1);
 		background: var(--bg-surface);
-		color: var(--fg-2);
-		font-family: var(--font-mono);
-		font-size: 10.5px;
-		cursor: pointer;
+		box-shadow: var(--shadow-1);
 	}
-	.story-pane__button:disabled,
-	.story-pane__icon:disabled { opacity: 0.5; cursor: default; }
-	.story-pane__icon:hover:not(:disabled),
-	.story-pane__button:hover:not(:disabled) { background: var(--bg-raised); color: var(--fg-1); }
+	.story-draft__head { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.06em; }
+	.story-draft__text { margin: 0; font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; color: var(--fg-1); }
+	.story-draft__note { margin: 0; font-size: 12px; color: var(--fg-3); }
+	.story-draft__note:empty { display: none; }
+	.story-draft__error { margin: 0; font-size: 12px; color: var(--danger-fg, var(--flag-700)); }
+
 	/* ---- Phone bottom sheet ---- */
 	.story-pane--sheet {
 		position: fixed;
@@ -744,7 +1069,8 @@
 		border-bottom: 0;
 		border-radius: 14px 14px 0 0;
 		box-shadow: 0 -8px 28px rgb(15 23 42 / 14%);
-		transition: height 180ms var(--ease-std, ease);
+		transition: height var(--dur-base) var(--ease-emphasized);
+		animation: nc-slide-up var(--dur-slow) var(--ease-emphasized) both;
 	}
 	.story-pane--sheet[data-snap='full'] {
 		height: calc(var(--visual-vh, 100dvh) - 24px);
@@ -761,22 +1087,31 @@
 		cursor: grab;
 		touch-action: none;
 	}
+	.story-pane__grab:active { cursor: grabbing; }
 	.story-pane__grab span {
 		width: 40px;
 		height: 5px;
 		border-radius: 3px;
 		background: var(--border-strong, var(--fg-3));
+		transition: width var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 	}
+	.story-pane__grab:active span,
+	.story-pane--dragging .story-pane__grab span { width: 52px; background: var(--fg-3); }
 	.story-pane__grab:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
-	.story-pane--sheet .story-pane__header { padding-top: 4px; }
+	.story-pane--sheet .story-pane__header { padding: 4px var(--space-4) 10px; }
+	.story-pane--sheet .story-pane__toolbar,
+	.story-pane--sheet .story-pane__body,
+	.story-pane--sheet .story-pane__footer { padding-inline: var(--space-4); }
 	.story-pane--sheet .story-pane__icon { width: 44px; height: 44px; flex-basis: 44px; }
 	.story-pane--sheet .story-pane__toggle { min-height: 44px; }
-	.story-pane--sheet .story-claim { touch-action: pan-y; transition: transform 160ms var(--ease-std, ease); }
+	.story-pane--sheet .story-claim { touch-action: pan-y; transition: transform var(--dur-base) var(--ease-emphasized), border-color var(--dur-fast) var(--ease-out), background-color var(--dur-base) var(--ease-out); }
 	.story-pane--sheet .story-claim--swiping { transition: none; }
 	.story-pane--sheet .story-claim__action,
-	.story-pane--sheet .story-claim__status { min-height: 40px; font-size: 12px; }
+	.story-pane--sheet .story-claim__status { min-height: 44px; font-size: 12px; }
+	.story-pane--sheet .story-claim__action { padding-inline: 14px; }
 	.story-pane--sheet .story-claim__chip { min-height: 32px; min-width: 36px; }
 	.story-pane--sheet .story-pane__button { min-height: 44px; }
+	.story-pane--sheet .story-pane__actions { gap: 8px; }
 	.story-claim__swipe-hint {
 		position: absolute;
 		inset: 0;
@@ -789,9 +1124,11 @@
 		font-family: var(--font-mono);
 		font-size: 11px;
 		font-weight: 650;
+		transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+		animation: nc-fade-in var(--dur-fast) var(--ease-out) both;
 	}
 	.story-claim__swipe-hint--flag { justify-content: flex-end; }
-	.story-claim__swipe-hint--ready.story-claim__swipe-hint--check { background: var(--signal-500); color: #fff; }
+	.story-claim__swipe-hint--ready.story-claim__swipe-hint--check { background: var(--signal-500); color: var(--fg-on-accent); }
 	.story-claim__swipe-hint--ready.story-claim__swipe-hint--flag { background: var(--caution-50); color: var(--caution-700); }
 	.story-pane__icon:focus-visible,
 	.story-pane__button:focus-visible,

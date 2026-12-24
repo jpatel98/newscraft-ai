@@ -8,10 +8,14 @@ export const load: PageServerLoad = async ({ locals, params, depends }) => {
  if (!locals.user) throw redirect(303, '/login');
  depends('app:projects');
  depends('app:evidence');
- const project = await getProject(locals.user.id, params.id);
- if (!project) throw error(404, 'Project not found');
  const accountId = locals.user.id;
- let evidenceEnabled = await evidenceTablesReady();
+ // The project row, its conversation list and the evidence-table check are
+ // independent reads; start them together instead of one after another.
+ const projectConversationsPromise = listProjectConversations(accountId, params.id);
+ projectConversationsPromise.catch(() => {}); // surfaced by the await below
+ const [project, tablesReady] = await Promise.all([getProject(accountId, params.id), evidenceTablesReady()]);
+ if (!project) throw error(404, 'Project not found');
+ let evidenceEnabled = tablesReady;
  let evidence: PublicEvidenceDocument[] = [];
  let findings: ProjectFindingRow[] = [];
  let latestRun: AnalysisRunRow | null = null;
@@ -30,7 +34,7 @@ export const load: PageServerLoad = async ({ locals, params, depends }) => {
  }
  return {
   project,
-  projectConversations: await listProjectConversations(accountId, params.id),
+  projectConversations: await projectConversationsPromise,
   evidenceEnabled,
   evidence,
   findings,

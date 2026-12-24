@@ -61,11 +61,13 @@ body,
 	box-shadow: var(--shadow-1);
 	transition:
 		opacity var(--dur-fast) var(--ease-std),
+		transform var(--dur-base) var(--ease-emphasized),
 		background var(--dur-fast) var(--ease-std),
 		border-color var(--dur-fast) var(--ease-std);
 }
 .cmdbar[data-hidden='true'] {
 	opacity: 0;
+	transform: translateX(8px);
 	pointer-events: none;
 }
 .cmdbar__btn {
@@ -80,11 +82,22 @@ body,
 	color: var(--fg-2);
 	cursor: pointer;
 	border-radius: var(--radius-2);
-	transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+	-webkit-tap-highlight-color: transparent;
+	transition:
+		background var(--dur-fast) var(--ease-std),
+		color var(--dur-fast) var(--ease-std),
+		transform var(--dur-instant) var(--ease-std);
 }
-.cmdbar__btn:hover {
+@media (hover: hover) {
+	.cmdbar__btn:hover {
+		background: var(--bg-sunken);
+		color: var(--fg-1);
+	}
+}
+.cmdbar__btn:active {
 	background: var(--bg-sunken);
 	color: var(--fg-1);
+	transform: scale(0.92);
 }
 .cmdbar__btn:focus-visible {
 	outline: none;
@@ -114,12 +127,21 @@ body,
 	border-right: 1px solid var(--border-default);
 	box-shadow: var(--shadow-2);
 	overflow: hidden;
-	transform: translateX(-100%);
+	/* Park a little past the edge so the shadow doesn't peek in when closed. */
+	transform: translateX(calc(-100% - 16px));
+	/* Closing is quicker than opening: the person is done with it. */
 	transition: transform var(--dur-base) var(--ease-std);
 	will-change: transform;
+	touch-action: pan-y;
+	overscroll-behavior: contain;
 }
 .drawer--open {
 	transform: translateX(0);
+	transition: transform var(--dur-slow) var(--ease-emphasized);
+}
+/* While a finger drags it closed the drawer tracks 1:1, then eases from there. */
+.drawer--dragging {
+	transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
 	.drawer {
@@ -135,6 +157,8 @@ body,
 	border: 0;
 	padding: 0;
 	cursor: default;
+	-webkit-tap-highlight-color: transparent;
+	touch-action: none;
 }
 
 .drawer__head {
@@ -734,6 +758,8 @@ body,
 	transition: padding-left var(--dur-base) var(--ease-std);
 }
 .shell--drawer-open .pane {
+	transition-duration: var(--dur-slow);
+	transition-timing-function: var(--ease-emphasized);
 	padding-left: calc(var(--drawer-w) + var(--menu-title-gap) - var(--pane-title-inset));
 }
 @media (max-width: 760px) {
@@ -852,6 +878,11 @@ body,
 	/* Belt-and-braces for the same shrinking issue on the content cell itself. */
 	min-width: 0;
 }
+/* A just-sent or just-started message rises in once. Only optimistic rows get
+ * this class (see Thread.svelte), so history and streamed tokens never move. */
+.msg.msg--enter {
+	animation: nc-rise var(--dur-slow) var(--ease-emphasized) both;
+}
 .msg__avatar {
 	width: 32px;
 	height: 32px;
@@ -957,30 +988,48 @@ body,
 	max-width: 100%;
 }
 
-.msg__caret {
+.msg__caret,
+.md.md--streaming > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+.md.md--streaming > :is(ul, ol):last-child > li:last-child::after,
+.md.md--streaming > blockquote:last-child > :last-child::after {
+	content: '';
 	display: inline-block;
-	width: 7px;
-	height: 1em;
-	background: var(--fg-2);
-	margin-left: 1px;
-	vertical-align: text-bottom;
-	animation: msg-caret 1.05s steps(2, end) infinite;
+	width: 2px;
+	height: 1.05em;
+	margin-left: 2px;
+	border-radius: 1px;
+	background: var(--accent);
+	vertical-align: -0.15em;
+	animation: msg-caret 1s var(--ease-std) infinite;
 }
+/* A soft breathe rather than a hard blink: calmer while reading along. */
 @keyframes msg-caret {
 	0%,
-	49% {
-		opacity: 0.85;
-	}
-	50%,
 	100% {
-		opacity: 0;
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.15;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.msg__caret {
+	.msg__caret,
+	.md.md--streaming > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+	.md.md--streaming > :is(ul, ol):last-child > li:last-child::after,
+	.md.md--streaming > blockquote:last-child > :last-child::after {
 		animation: none;
-		opacity: 0.6;
+		opacity: 0.7;
 	}
+}
+.msg__interrupted {
+	display: inline-block;
+	margin-left: 6px;
+	font-family: var(--font-mono);
+	font-size: 10.5px;
+	color: var(--fg-3);
+	text-transform: uppercase;
+	letter-spacing: 0;
+	animation: nc-fade-in var(--dur-base) var(--ease-out) both;
 }
 
 /* "Thinking" indicator: 3-dot mono pulse, the only continuous animation
@@ -1000,17 +1049,18 @@ body,
 	gap: 3px;
 }
 .pulse__dots span {
-	width: 4px;
-	height: 4px;
-	background: var(--fg-3);
+	width: 5px;
+	height: 5px;
+	background: var(--accent);
 	border-radius: 999px;
-	animation: pulse-dot 1.2s var(--ease-std) infinite;
+	opacity: 0.35;
+	animation: nc-pulse-dot 1.2s var(--ease-std) infinite;
 }
 .pulse__dots span:nth-child(2) {
-	animation-delay: 0.2s;
+	animation-delay: 0.16s;
 }
 .pulse__dots span:nth-child(3) {
-	animation-delay: 0.4s;
+	animation-delay: 0.32s;
 }
 @keyframes pulse-dot {
 	0%,
@@ -1058,7 +1108,14 @@ body,
 }
 .composer:focus-within {
 	border-color: var(--cobalt-500);
-	box-shadow: var(--shadow-focus), var(--shadow-1);
+	box-shadow:
+		0 0 0 3px color-mix(in srgb, var(--cobalt-500) 14%, transparent),
+		0 6px 18px -10px color-mix(in srgb, var(--cobalt-700) 45%, transparent);
+}
+@media (hover: hover) {
+	.composer:hover:not(:focus-within) {
+		border-color: var(--border-strong);
+	}
 }
 .composer--busy {
 	opacity: 0.85;
@@ -1116,12 +1173,20 @@ body,
 	transition:
 		color var(--dur-fast) var(--ease-std),
 		background var(--dur-fast) var(--ease-std),
-		border-color var(--dur-fast) var(--ease-std);
+		border-color var(--dur-fast) var(--ease-std),
+		transform var(--dur-instant) var(--ease-std);
 }
-.composer__icon-btn:hover:not(:disabled) {
+@media (hover: hover) {
+	.composer__icon-btn:hover:not(:disabled) {
+		color: var(--fg-1);
+		background: var(--bg-raised);
+		border-color: var(--border-soft);
+	}
+}
+.composer__icon-btn:active:not(:disabled) {
 	color: var(--fg-1);
 	background: var(--bg-raised);
-	border-color: var(--border-soft);
+	transform: scale(0.92);
 }
 .composer__icon-btn:focus-visible {
 	outline: none;
@@ -1151,19 +1216,27 @@ body,
 	cursor: pointer;
 	flex-shrink: 0;
 	transition:
-		background var(--dur-fast) var(--ease-std),
-		border-color var(--dur-fast) var(--ease-std),
+		background var(--dur-base) var(--ease-std),
+		border-color var(--dur-base) var(--ease-std),
+		color var(--dur-base) var(--ease-std),
+		box-shadow var(--dur-base) var(--ease-std),
 		opacity var(--dur-fast) var(--ease-std),
-		transform var(--dur-fast) var(--ease-std);
+		transform var(--dur-instant) var(--ease-std);
 }
-.composer__send:hover:not(:disabled) {
-	background: var(--cobalt-600);
-	border-color: var(--cobalt-600);
+.composer__send--ready {
+	box-shadow: 0 1px 0 0 color-mix(in srgb, var(--cobalt-700) 60%, transparent);
+}
+@media (hover: hover) {
+	.composer__send:hover:not(:disabled) {
+		background: var(--cobalt-600);
+		border-color: var(--cobalt-600);
+	}
 }
 .composer__send:active:not(:disabled) {
 	background: var(--cobalt-700);
 	border-color: var(--cobalt-700);
-	transform: translateY(1px);
+	box-shadow: none;
+	transform: scale(0.96);
 }
 .composer__send:focus-visible {
 	outline: none;
@@ -1176,9 +1249,15 @@ body,
 	border-color: var(--border-default);
 	color: var(--fg-4);
 }
+/* A reply is streaming (or a chat is being created): the spinner reads as live. */
+.composer__send:disabled[data-state='working'] {
+	color: var(--accent-fg);
+	border-color: color-mix(in srgb, var(--cobalt-500) 35%, var(--border-default));
+}
 
 .composer__hint {
 	margin-top: 7px;
+	transition: color var(--dur-base) var(--ease-std);
 	font-family: var(--font-mono);
 	font-size: 10px;
 	color: var(--fg-4);
@@ -1214,9 +1293,16 @@ body,
 	transition:
 		background var(--dur-fast) var(--ease-std),
 		color var(--dur-fast) var(--ease-std),
-		border-color var(--dur-fast) var(--ease-std);
+		border-color var(--dur-fast) var(--ease-std),
+		box-shadow var(--dur-fast) var(--ease-std),
+		opacity var(--dur-fast) var(--ease-std),
+		transform var(--dur-instant) var(--ease-std);
 	text-decoration: none;
 	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+}
+.btn:active:not(:disabled) {
+	transform: scale(0.97);
 }
 .btn:focus-visible {
 	outline: none;
@@ -1232,14 +1318,15 @@ body,
 	color: var(--ink-25);
 	border-color: var(--cobalt-500);
 }
-.btn--primary:hover:not(:disabled) {
-	background: var(--cobalt-600);
-	border-color: var(--cobalt-600);
+@media (hover: hover) {
+	.btn--primary:hover:not(:disabled) {
+		background: var(--cobalt-600);
+		border-color: var(--cobalt-600);
+	}
 }
 .btn--primary:active:not(:disabled) {
 	background: var(--cobalt-700);
 	border-color: var(--cobalt-700);
-	transform: translateY(1px);
 }
 
 .btn--ghost {
@@ -1247,8 +1334,14 @@ body,
 	color: var(--fg-1);
 	border-color: var(--border-default);
 }
-.btn--ghost:hover:not(:disabled) {
-	background: var(--bg-raised);
+@media (hover: hover) {
+	.btn--ghost:hover:not(:disabled) {
+		background: var(--bg-raised);
+		border-color: var(--border-strong);
+	}
+}
+.btn--ghost:active:not(:disabled) {
+	background: var(--bg-sunken);
 	border-color: var(--border-strong);
 }
 
@@ -1279,10 +1372,23 @@ body,
 		border-color var(--dur-fast) var(--ease-std),
 		box-shadow var(--dur-fast) var(--ease-std);
 }
+@media (hover: hover) {
+	.field__input:hover:not(:focus):not(:disabled) {
+		border-color: var(--border-strong);
+	}
+}
 .field__input:focus {
 	outline: none;
 	border-color: var(--cobalt-500);
 	box-shadow: var(--shadow-focus);
+}
+.field__input::placeholder {
+	color: var(--fg-3);
+}
+.field__input:disabled {
+	background: var(--bg-raised);
+	color: var(--fg-3);
+	cursor: not-allowed;
 }
 
 .field__error {
@@ -1557,6 +1663,7 @@ body,
 	letter-spacing: 0;
 	font-weight: 700;
 	line-height: 1.22;
+	text-wrap: balance;
 }
 /* No top margin if a heading is the first thing in the body. */
 .md > h1:first-child,
@@ -1583,10 +1690,37 @@ body,
 	padding-left: 22px;
 }
 .md li {
-	margin: 3px 0;
+	margin: 4px 0;
+	padding-left: 2px;
+}
+.md li::marker {
+	color: var(--fg-3);
+}
+.md ol > li::marker {
+	font-family: var(--font-mono);
+	font-size: 0.86em;
+	font-variant-numeric: tabular-nums;
 }
 .md li > p {
 	margin: 0 0 4px;
+}
+.md li > ul,
+.md li > ol {
+	margin: 4px 0 6px;
+}
+/* A heading straight after a paragraph or list needs more air above it than
+ * below, so it groups with the text it introduces. */
+.md :is(p, ul, ol, blockquote, table, pre, .md-code-wrap) + :is(h1, h2, h3) {
+	margin-top: 22px;
+}
+.md h1 + :is(h2, h3, h4),
+.md h2 + :is(h3, h4),
+.md h3 + h4 {
+	margin-top: 6px;
+}
+.md strong {
+	font-weight: 700;
+	color: var(--fg-1);
 }
 .md a {
 	color: var(--accent);
@@ -1596,9 +1730,18 @@ body,
 	border: 0;
 	overflow-wrap: anywhere;
 	word-break: break-word;
+	transition:
+		color var(--dur-fast) var(--ease-std),
+		text-decoration-color var(--dur-fast) var(--ease-std);
 }
 .md a:hover {
 	color: var(--accent-hover);
+	text-decoration-color: currentColor;
+}
+.md a:focus-visible {
+	outline: none;
+	border-radius: 1px;
+	box-shadow: var(--shadow-focus);
 }
 /* Bare-URL links that the renderer collapses to host+path. Styled smaller
  * and in mono so a paragraph of citations doesn't dominate the page; the
@@ -1615,9 +1758,9 @@ body,
 	text-decoration-color: var(--cobalt-300);
 }
 .md blockquote {
-	margin: 10px 0 14px;
-	padding: 8px 0 8px 14px;
-	border-left: 2px solid var(--cobalt-500);
+	margin: 12px 0 16px;
+	padding: 9px 14px 9px 14px;
+	border-left: 3px solid var(--cobalt-500);
 	color: var(--fg-2);
 	background: color-mix(in srgb, var(--bg-raised) 72%, transparent);
 	font-style: normal;
@@ -1666,6 +1809,10 @@ body,
 	background: var(--bg-raised);
 	font-weight: 600;
 	color: var(--fg-1);
+	font-size: 12.5px;
+}
+.md td {
+	font-variant-numeric: tabular-nums;
 }
 .md tr:nth-child(even) td {
 	background: color-mix(in srgb, var(--bg-raised) 45%, transparent);
@@ -1761,6 +1908,16 @@ body,
 	outline: none;
 	box-shadow: var(--shadow-focus);
 }
+.md .md-code__copy:active {
+	background: var(--bg-raised);
+}
+.md .md-code__copy[data-state='done'] {
+	color: var(--signal-700);
+	animation: nc-pop var(--dur-base) var(--ease-spring) both;
+}
+.md .md-code__copy[data-state='failed'] {
+	color: var(--danger-fg, #b34040);
+}
 
 /* ---------- Resume banner (partial assistant messages) ---------- */
 .msg__resume {
@@ -1839,12 +1996,17 @@ body,
 	display: flex;
 	gap: 4px;
 	margin-top: 6px;
-	opacity: 0;
-	transition: opacity var(--dur-fast) var(--ease-std);
+	transition: opacity var(--dur-base) var(--ease-std);
 }
-.msg:hover .msg__actions,
-.msg:focus-within .msg__actions {
-	opacity: 1;
+/* Hide-until-hover only where hover exists; touch screens always show them. */
+@media (hover: hover) {
+	.msg__actions {
+		opacity: 0;
+	}
+	.msg:hover .msg__actions,
+	.msg:focus-within .msg__actions {
+		opacity: 1;
+	}
 }
 .msg__action {
 	display: inline-flex;
@@ -1860,15 +2022,23 @@ body,
 	padding: 2px 7px;
 	cursor: pointer;
 	border-radius: var(--radius-1);
+	-webkit-tap-highlight-color: transparent;
 	transition:
 		color var(--dur-fast) var(--ease-std),
 		background var(--dur-fast) var(--ease-std),
-		border-color var(--dur-fast) var(--ease-std);
+		border-color var(--dur-fast) var(--ease-std),
+		transform var(--dur-instant) var(--ease-out);
 }
-.msg__action:hover {
-	color: var(--fg-1);
+@media (hover: hover) {
+	.msg__action:hover {
+		color: var(--fg-1);
+		background: var(--bg-raised);
+		border-color: var(--border-soft);
+	}
+}
+.msg__action:active {
+	transform: scale(0.96);
 	background: var(--bg-raised);
-	border-color: var(--border-soft);
 }
 .msg__action:focus-visible {
 	outline: none;
@@ -1877,6 +2047,11 @@ body,
 }
 .msg__action--success {
 	color: var(--signal-700);
+}
+/* Copy → check swap: the check pops in once when the copy lands. */
+.msg__action-icon {
+	display: inline-flex;
+	animation: nc-pop var(--dur-base) var(--ease-spring) both;
 }
 
 /* ---------- Keyboard help overlay ---------- */
@@ -1942,6 +2117,7 @@ body,
 	font-size: 10.5px;
 	background: var(--bg-raised);
 	border: 1px solid var(--border-soft);
+	border-bottom-width: 2px;
 	color: var(--fg-1);
 	padding: 1px 6px;
 	border-radius: var(--radius-1);
@@ -2519,7 +2695,8 @@ body,
 		font-size: 9.5px;
 	}
 	.composer-zone {
-		padding: 8px 10px calc(env(safe-area-inset-bottom, 0px) + 10px);
+		padding: 8px max(10px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 10px)
+			max(10px, env(safe-area-inset-left, 0px));
 		background: color-mix(in srgb, var(--bg-page) 96%, transparent);
 	}
 	.shell[data-keyboard-open='true'] .composer-zone {
@@ -2636,6 +2813,44 @@ body,
 		overflow-wrap: anywhere;
 		word-break: normal;
 	}
+	/* Phone reading rhythm: a touch larger body, tighter heading scale, and
+	 * code that scrolls with momentum inside its own box. */
+	.md {
+		font-size: 15px;
+		line-height: 1.6;
+	}
+	.md h1 {
+		font-size: 20px;
+	}
+	.md h2 {
+		font-size: 17px;
+	}
+	.md h3 {
+		font-size: 15.5px;
+	}
+	.md ul,
+	.md ol {
+		padding-left: 20px;
+	}
+	.md blockquote {
+		padding: 8px 12px;
+	}
+	.md pre,
+	.md .md-code-wrap > pre {
+		font-size: 12px;
+		overscroll-behavior-x: contain;
+	}
+	.md .md-code__copy {
+		min-height: 44px;
+		min-width: 44px;
+		padding: 0 10px;
+	}
+	.md .md-code__head {
+		padding-right: 0;
+	}
+	.msg.msg--user .msg__body {
+		font-size: 15px;
+	}
 	.msg {
 		grid-template-columns: 28px minmax(0, 1fr);
 		gap: 10px;
@@ -2699,7 +2914,9 @@ body,
 	}
 	.composer:focus-within {
 		border-color: var(--cobalt-500);
-		box-shadow: 0 0 0 1px color-mix(in srgb, var(--cobalt-500) 54%, transparent);
+		box-shadow:
+			0 0 0 1px color-mix(in srgb, var(--cobalt-500) 54%, transparent),
+			0 4px 14px -8px color-mix(in srgb, var(--cobalt-700) 40%, transparent);
 	}
 	.composer__hint {
 		display: none;
@@ -2795,6 +3012,10 @@ body,
 	padding-right: 8px;
 }
 .sidebar__section-btn {
+	transition:
+		background var(--dur-fast) var(--ease-std),
+		color var(--dur-fast) var(--ease-std),
+		transform var(--dur-instant) var(--ease-std);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -2896,5 +3117,334 @@ body,
 	}
 	.shell[data-keyboard-open='true'] .story-peek {
 		display: none;
+	}
+}
+
+/* ---------- Shell & primitives: interaction polish ----------
+ * Press feedback, hover gating for touch, menu pop-in, active-row indicator,
+ * navigation progress and scrollbars for the app shell. Motion stays on
+ * transform/opacity; the global reduced-motion rule in foundations.css
+ * flattens all of it.
+ */
+
+/* Route progress: appears only if a navigation takes longer than ~120ms, so
+ * quick hops stay silent. It creeps toward 92% and fades out on arrival. */
+.nav-progress {
+	position: fixed;
+	top: env(safe-area-inset-top, 0px);
+	left: 0;
+	right: 0;
+	height: 2px;
+	z-index: 80;
+	pointer-events: none;
+	overflow: hidden;
+	opacity: 0;
+	animation: nc-fade-in var(--dur-fast) var(--ease-out) 120ms forwards;
+}
+.nav-progress::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: var(--accent);
+	box-shadow: 0 0 6px color-mix(in srgb, var(--cobalt-500) 50%, transparent);
+	transform-origin: left center;
+	transform: scaleX(0);
+	animation: nc-nav-progress 8s var(--ease-out) 120ms forwards;
+}
+@keyframes nc-nav-progress {
+	0% {
+		transform: scaleX(0);
+	}
+	8% {
+		transform: scaleX(0.4);
+	}
+	30% {
+		transform: scaleX(0.7);
+	}
+	100% {
+		transform: scaleX(0.92);
+	}
+}
+.pane__loading {
+	color: var(--fg-3);
+	font-family: var(--font-mono);
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	opacity: 0;
+	animation: nc-fade-in var(--dur-base) var(--ease-out) 150ms forwards;
+}
+
+/* Drawer chrome */
+.drawer__head__btn {
+	-webkit-tap-highlight-color: transparent;
+}
+.drawer__head__btn:not(.drawer__head__btn--static):active {
+	background: var(--bg-sunken);
+	transform: scale(0.92);
+}
+.drawer__head__btn:focus-visible {
+	outline: none;
+	box-shadow: var(--shadow-focus);
+	color: var(--fg-1);
+}
+.drawer__brand:focus-visible {
+	outline: none;
+	box-shadow: var(--shadow-focus);
+	border-radius: var(--radius-1);
+}
+.drawer--open {
+	box-shadow: var(--shadow-3);
+}
+@media (min-width: 761px) {
+	.drawer--open {
+		box-shadow: var(--shadow-2);
+	}
+}
+
+/* Primary actions + rows: press feedback; hover only on real pointers. */
+.sidebar__primary-action,
+.sidebar__row,
+.sidebar__footer-link,
+.sidebar__hit,
+.sidebar__menu button,
+.sidebar__rename-btn,
+.sidebar__section-btn,
+.sidebar__folder-hint {
+	-webkit-tap-highlight-color: transparent;
+}
+.sidebar__primary-action {
+	transition:
+		color var(--dur-fast) var(--ease-std),
+		background var(--dur-fast) var(--ease-std),
+		border-color var(--dur-fast) var(--ease-std),
+		box-shadow var(--dur-fast) var(--ease-std),
+		transform var(--dur-instant) var(--ease-std);
+}
+.sidebar__primary-action:active {
+	transform: scale(0.98);
+}
+.sidebar__row:active:not(.sidebar__row--editing) {
+	background: var(--bg-sunken);
+	transition-duration: var(--dur-instant);
+}
+.sidebar__row--active:active {
+	background: var(--cobalt-100);
+}
+.sidebar__row:focus-visible {
+	outline: none;
+	box-shadow: var(--shadow-focus);
+	color: var(--fg-1);
+}
+.sidebar__row--active::before {
+	animation: nc-shell-indicator var(--dur-base) var(--ease-emphasized);
+}
+@keyframes nc-shell-indicator {
+	from {
+		opacity: 0;
+		transform: scaleY(0.2);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@media (hover: none) {
+	/* No sticky hover tint on touch after a tap. */
+	.sidebar__row:hover:not(.sidebar__row--active):not(:active) {
+		background: transparent;
+		color: var(--fg-2);
+	}
+	.sidebar__row:hover:not(.sidebar__row--active):not(:active) .sidebar__row__glyph,
+	.sidebar__row:hover:not(.sidebar__row--active):not(:active) .sidebar__row__time {
+		color: var(--fg-3);
+	}
+	.sidebar__folder-row:hover:not(:active) {
+		background: transparent;
+	}
+}
+.sidebar__row-menu-btn {
+	transition:
+		opacity var(--dur-fast) var(--ease-std),
+		background var(--dur-fast) var(--ease-std),
+		color var(--dur-fast) var(--ease-std),
+		transform var(--dur-instant) var(--ease-std);
+}
+.sidebar__row-menu-btn:active,
+.sidebar__row-menu-btn[aria-expanded='true'] {
+	background: var(--bg-sunken);
+	color: var(--fg-1);
+	opacity: 1;
+}
+.sidebar__row-menu-btn:active {
+	transform: translateY(-50%) scale(0.9);
+}
+.sidebar__section-btn:active {
+	background: var(--bg-sunken);
+	color: var(--fg-1);
+	transform: scale(0.9);
+}
+.sidebar__folder-hint {
+	transition:
+		color var(--dur-fast) var(--ease-std),
+		border-color var(--dur-fast) var(--ease-std),
+		background var(--dur-fast) var(--ease-std);
+}
+.sidebar__folder-hint:active {
+	background: var(--accent-soft);
+}
+.sidebar__folder-hint:focus-visible,
+.sidebar__folder-more:focus-visible {
+	outline: none;
+	box-shadow: var(--shadow-focus);
+}
+.sidebar__folder-chevron {
+	transition: transform var(--dur-base) var(--ease-emphasized);
+}
+.sidebar__folder--drop > .sidebar__row,
+.sidebar__chats-drop--active {
+	transition:
+		background var(--dur-fast) var(--ease-std),
+		box-shadow var(--dur-fast) var(--ease-std);
+}
+.sidebar__rename-btn {
+	transition:
+		background var(--dur-fast) var(--ease-std),
+		color var(--dur-fast) var(--ease-std),
+		transform var(--dur-instant) var(--ease-std);
+}
+.sidebar__rename-btn:active:not(:disabled) {
+	background: var(--bg-sunken);
+	transform: scale(0.96);
+}
+.sidebar__rename-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.sidebar__rename {
+	transition: box-shadow var(--dur-fast) var(--ease-std);
+}
+.sidebar__footer-link:active {
+	background: var(--bg-sunken);
+	transition-duration: var(--dur-instant);
+}
+.sidebar__search__glyph {
+	transition: color var(--dur-fast) var(--ease-std);
+}
+.sidebar__search:focus-within .sidebar__search__glyph {
+	color: var(--accent-fg);
+}
+@media (hover: hover) {
+	.sidebar__search:hover:not(:focus-within) {
+		border-color: var(--border-strong);
+	}
+}
+.sidebar__hit {
+	transition:
+		background var(--dur-fast) var(--ease-std),
+		box-shadow var(--dur-fast) var(--ease-std);
+}
+.sidebar__hit--active {
+	box-shadow: inset 2px 0 0 var(--accent);
+}
+.sidebar__hit:active {
+	background: var(--bg-sunken);
+}
+
+/* Row and folder menus pop from the button that opened them. */
+.sidebar__menu {
+	transform-origin: top right;
+	animation: nc-pop var(--dur-fast) var(--ease-out);
+}
+.sidebar__menu--up {
+	transform-origin: bottom right;
+}
+.sidebar__menu button {
+	transition:
+		background var(--dur-instant) var(--ease-std),
+		color var(--dur-instant) var(--ease-std);
+}
+.sidebar__menu button:active:not(:disabled) {
+	background: var(--bg-sunken);
+}
+.sidebar__menu button:focus-visible {
+	box-shadow: inset 2px 0 0 var(--accent);
+}
+.sidebar__menu__danger:active {
+	background: var(--flag-50) !important;
+}
+@media (max-width: 760px) {
+	.sidebar__menu {
+		min-width: 200px;
+		max-width: calc(100vw - 32px);
+	}
+	.sidebar__menu button {
+		min-height: 44px;
+		padding: 10px 12px;
+		font-size: 14px;
+	}
+	.sidebar__rename-btn {
+		min-height: 36px;
+		padding-inline: 10px;
+	}
+	.sidebar__search {
+		min-height: 44px;
+	}
+	/* 16px stops iOS Safari zooming when the field takes focus. */
+	.sidebar__search__input,
+	.sidebar__rename {
+		font-size: 16px;
+	}
+	.sidebar__hit {
+		padding-block: 11px;
+	}
+	.sidebar__folder-hint {
+		min-height: 44px;
+	}
+	.drawer {
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+		padding-left: env(safe-area-inset-left, 0px);
+	}
+	.drawer__head {
+		padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
+	}
+}
+
+/* Global fallback focus ring for any interactive element that doesn't set
+ * its own (zero specificity, so every component rule wins over it). */
+:where(a, button, [role='button'], [role='menuitem'], [role='option'], summary, [tabindex]:not([tabindex='-1'])):focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+:where(button, [role='button']):disabled {
+	cursor: not-allowed;
+}
+
+/* Scrollbars: thin, warm, and out of the way on desktop pointers. Touch
+ * devices keep their native overlay scrollbars. */
+@media (hover: hover) and (pointer: fine) {
+	:where(*) {
+		scrollbar-width: thin;
+		scrollbar-color: var(--border-default) transparent;
+	}
+	::-webkit-scrollbar {
+		width: 10px;
+		height: 10px;
+	}
+	::-webkit-scrollbar-track {
+		background: transparent;
+	}
+	::-webkit-scrollbar-thumb {
+		background: var(--border-default);
+		border: 3px solid transparent;
+		border-radius: var(--radius-pill);
+		background-clip: padding-box;
+	}
+	::-webkit-scrollbar-thumb:hover {
+		background: var(--border-strong);
+		background-clip: padding-box;
+	}
+	::-webkit-scrollbar-corner {
+		background: transparent;
 	}
 }

@@ -2013,9 +2013,11 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		border-radius: var(--radius-2);
 		color: var(--fg-3);
 		font-size: 12.5px;
+		transition:
+			color var(--dur-fast) var(--ease-std),
+			background var(--dur-fast) var(--ease-std);
 	}
 	.thread-header__folder span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.thread-header__folder:hover { color: var(--fg-1); background: var(--bg-raised); }
 	.thread-header__btn,
 	.thread-header__icon-btn {
 		display: inline-flex;
@@ -2028,12 +2030,26 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		font-size: 13px;
 		cursor: pointer;
 		white-space: nowrap;
+		-webkit-tap-highlight-color: transparent;
+		transition:
+			background var(--dur-fast) var(--ease-std),
+			border-color var(--dur-base) var(--ease-std),
+			color var(--dur-fast) var(--ease-std),
+			box-shadow var(--dur-base) var(--ease-std),
+			transform var(--dur-instant) var(--ease-std);
 	}
 	.thread-header__btn { padding: 5px 9px; }
 	.thread-header__icon-btn { justify-content: center; width: 30px; height: 30px; padding: 0; color: var(--fg-3); }
-	.thread-header__btn:hover,
-	.thread-header__icon-btn:hover,
+	@media (hover: hover) {
+		.thread-header__btn:hover,
+		.thread-header__icon-btn:hover,
+		.thread-header__folder:hover { background: var(--bg-raised); color: var(--fg-1); }
+		.conversation-story-button:hover { border-color: var(--border-strong); }
+	}
 	.thread-header__icon-btn[aria-expanded='true'] { background: var(--bg-raised); color: var(--fg-1); }
+	.thread-header__btn:active,
+	.thread-header__icon-btn:active,
+	.thread-header__folder:active { transform: scale(0.96); background: var(--bg-raised); }
 	.thread-header__btn:focus-visible,
 	.thread-header__icon-btn:focus-visible,
 	.thread-header__folder:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
@@ -2051,10 +2067,30 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		color: var(--fg-1);
 		font-weight: 500;
 	}
-	.conversation-story-button:hover { border-color: var(--border-strong); }
-	.conversation-story-button[aria-pressed='true'] { border-color: var(--fg-2); }
+	.conversation-story-button[aria-pressed='true'] {
+		border-color: var(--fg-2);
+		background: var(--bg-raised);
+		box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink-900) 10%, transparent);
+	}
+	.conversation-story-button > :global(svg) {
+		transition: transform var(--dur-base) var(--ease-out), color var(--dur-fast) var(--ease-std);
+	}
+	.conversation-story-button[aria-pressed='true'] > :global(svg) { color: var(--accent-fg); }
 	.story-meter { display: inline-flex; gap: 2px; }
-	.story-meter__block { display: block; width: 6px; height: 10px; border-radius: 1px; }
+	.story-meter__block {
+		display: block;
+		width: 6px;
+		height: 10px;
+		border-radius: 1px;
+		transform-origin: bottom center;
+		transition: background-color var(--dur-slow) var(--ease-std);
+		animation: story-meter-grow var(--dur-base) var(--ease-out) both;
+	}
+	@keyframes story-meter-grow {
+		from { transform: scaleY(0.3); opacity: 0; }
+		to { transform: none; opacity: 1; }
+	}
+	.story-btn__note { animation: nc-fade-in var(--dur-base) var(--ease-out); }
 	.story-meter__block--safe { background: var(--signal-500); }
 	.story-meter__block--careful { background: var(--cobalt-500); }
 	.story-meter__block--hold { background: var(--flag-500); }
@@ -2063,7 +2099,13 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 	.story-btn__note--check { color: var(--caution-700); font-weight: 500; }
 	.story-btn__note--done { color: var(--signal-700); }
 	.thread-header__menu-wrap { position: relative; }
-	.thread-header__menu { right: 0; min-width: 200px; max-width: min(280px, calc(100vw - 32px)); }
+	.thread-header__menu {
+		right: 0;
+		min-width: 200px;
+		max-width: min(280px, calc(100vw - 32px));
+		transform-origin: top right;
+		animation: nc-pop var(--dur-fast) var(--ease-out);
+	}
 	.thread-header__menu-label {
 		padding: 6px 8px 4px;
 		color: var(--fg-3);
@@ -2100,7 +2142,7 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		.conversation-story-button .story-meter,
 		.conversation-story-button > :global(svg),
 		.conversation-story-button > .story-btn__note:not(.story-btn__note--check) { display: none; }
-		.conversation-story-button { height: auto; }
+		.conversation-story-button { height: auto; min-width: 44px; justify-content: center; }
 		.thread-header__btn,
 		.thread-header__icon-btn { min-height: 44px; }
 		.thread-header__icon-btn { min-width: 44px; }
@@ -2120,6 +2162,18 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		font-family: var(--font-mono);
 		font-size: 11px;
 		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+		animation: nc-rise var(--dur-base) var(--ease-out);
+		transition:
+			background var(--dur-fast) var(--ease-std),
+			border-color var(--dur-fast) var(--ease-std),
+			transform var(--dur-instant) var(--ease-std);
+	}
+	.story-peek > :global(svg) { transition: transform var(--dur-base) var(--ease-out); }
+	.story-peek:active { transform: scale(0.985); background: var(--bg-raised); border-color: var(--border-default); }
+	.story-peek:active > :global(svg) { transform: translateY(-2px); }
+	@media (hover: hover) {
+		.story-peek:hover { border-color: var(--border-default); }
 	}
 	.story-peek__label { color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.04em; }
 	.story-peek__count { flex: 1; text-align: left; }
@@ -2141,6 +2195,7 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 	.artifact-slot--side {
 		flex: 0 1 520px;
 		min-width: 300px;
+		animation: nc-slide-in-right var(--dur-slow) var(--ease-emphasized);
 	}
 	/* Overlay drawer (viewport < 1100px): out of the row, over the right edge. */
 	.artifact-slot--overlay {
@@ -2151,6 +2206,16 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		z-index: 61;
 		width: min(520px, 100vw);
 		box-shadow: var(--shadow-3);
+		animation: artifact-drawer-in var(--dur-slow) var(--ease-emphasized);
+	}
+	@keyframes artifact-drawer-in {
+		from { transform: translateX(100%); }
+		to { transform: none; }
+	}
+	/* Phone story sheet: rises from the bottom edge on open. Entrance only, so it
+	 * never fights the sheet's own height-based drag. */
+	.conversation-workspace > :global(.story-pane--sheet) {
+		animation: nc-slide-up var(--dur-slow) var(--ease-emphasized);
 	}
 	.artifact-scrim {
 		position: fixed;
@@ -2160,6 +2225,7 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		padding: 0;
 		background: color-mix(in srgb, var(--ink-900) 32%, transparent);
 		cursor: default;
+		animation: nc-fade-in var(--dur-base) var(--ease-out);
 	}
 	.feedback-backdrop {
 		position: fixed;
@@ -2169,6 +2235,7 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		place-items: center;
 		padding: 20px;
 		background: color-mix(in srgb, var(--ink-900) 28%, transparent);
+		animation: nc-fade-in var(--dur-base) var(--ease-out);
 	}
 	.feedback-backdrop__dismiss {
 		position: absolute;
@@ -2188,7 +2255,12 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		padding: 16px;
 		display: grid;
 		gap: 12px;
+		animation: nc-pop var(--dur-base) var(--ease-emphasized);
 	}
+	.feedback-dialog__icon:focus-visible,
+	.feedback-dialog__btn:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+	.feedback-dialog__icon:active:not(:disabled),
+	.feedback-dialog__btn:active:not(:disabled) { transform: scale(0.97); }
 	.feedback-dialog__head {
 		display: flex;
 		align-items: start;
@@ -2220,6 +2292,7 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		display: inline-grid;
 		place-items: center;
 		cursor: pointer;
+		transition: background var(--dur-fast) var(--ease-std), transform var(--dur-instant) var(--ease-std);
 	}
 	.feedback-dialog__icon:hover:not(:disabled) {
 		background: var(--bg-raised);
@@ -2283,6 +2356,11 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		align-items: center;
 		justify-content: center;
 		gap: 7px;
+		transition:
+			background var(--dur-fast) var(--ease-std),
+			border-color var(--dur-fast) var(--ease-std),
+			color var(--dur-fast) var(--ease-std),
+			transform var(--dur-instant) var(--ease-std);
 	}
 	.feedback-dialog__btn:hover:not(:disabled) {
 		background: var(--bg-raised);
@@ -2312,6 +2390,8 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 			width: 100%;
 			max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
 			overflow: auto;
+			overscroll-behavior: contain;
+			animation: nc-slide-up var(--dur-slow) var(--ease-emphasized);
 		}
 		.feedback-dialog__head {
 			gap: 8px;
@@ -2334,7 +2414,7 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 	@media (max-width: 620px) {
 		.feedback-backdrop {
 			align-items: end;
-			padding: 12px;
+			padding: 12px 12px calc(env(safe-area-inset-bottom, 0px) + 12px);
 		}
 		.feedback-dialog__actions {
 			display: grid;

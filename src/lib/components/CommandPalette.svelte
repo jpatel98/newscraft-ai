@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { tick } from 'svelte';
+	import { fade, fly } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import { chat } from '$lib/stores/chat.svelte';
 	import { fuzzyRank } from '$lib/utils/fuzzy';
 	import { activeHTMLElement, focusDialog, restoreFocus, trapTabKey } from '$lib/utils/focus';
@@ -77,9 +79,19 @@
 		wasOpen = open;
 	});
 
+	// A single highlight slides between rows instead of each row repainting,
+	// so arrow-key and pointer movement read as one continuous selection.
+	let highlight = $state<{ top: number; height: number } | null>(null);
+
 	$effect(() => {
-		if (!listEl) return;
-		listEl.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: 'nearest' });
+		void rows;
+		if (!listEl) {
+			highlight = null;
+			return;
+		}
+		const el = listEl.querySelector<HTMLElement>(`[data-i="${active}"]`);
+		el?.scrollIntoView({ block: 'nearest' });
+		highlight = el ? { top: el.offsetTop, height: el.offsetHeight } : null;
 	});
 
 	function activate(i: number) {
@@ -124,8 +136,9 @@
 		tabindex="-1"
 		onclick={(e) => { if (e.target === e.currentTarget) onClose(); }}
 		onkeydown={onKeydown}
+		transition:fade={{ duration: 140, easing: cubicOut }}
 	>
-		<div class="cmdk__panel">
+		<div class="cmdk__panel" in:fly={{ y: -8, duration: 220, easing: cubicOut }}>
 			<input
 				bind:this={inputEl}
 				bind:value={query}
@@ -142,6 +155,14 @@
 				aria-activedescendant={rows[active] ? optionId(active) : undefined}
 			/>
 			<div id={listboxId} class="cmdk__list" bind:this={listEl} role="listbox" aria-label="Command palette results">
+				{#if highlight}
+					<div
+						class="cmdk__highlight"
+						aria-hidden="true"
+						style:transform={`translateY(${highlight.top}px)`}
+						style:height={`${highlight.height}px`}
+					></div>
+				{/if}
 				{#if rows.length === 0}
 					<div class="cmdk__empty">No matches</div>
 				{/if}
@@ -174,52 +195,144 @@
 
 <style>
 	.cmdk {
-		position: fixed; inset: 0;
-		background: rgba(14, 14, 13, 0.5);
-		display: grid; place-items: start center;
-		padding-top: 12vh; z-index: 60;
-		animation: cmdk-fade 120ms ease-out;
+		position: fixed;
+		inset: 0;
+		background: rgba(14, 14, 13, 0.45);
+		display: grid;
+		place-items: start center;
+		padding: max(12vh, calc(env(safe-area-inset-top, 0px) + 16px)) 16px 16px;
+		z-index: 60;
+		overscroll-behavior: contain;
 	}
-	@media (prefers-reduced-motion: reduce) { .cmdk { animation: none; } }
-	@keyframes cmdk-fade { from { opacity: 0; } to { opacity: 1; } }
 	.cmdk__panel {
 		background: var(--bg-surface);
 		border: 1px solid var(--border-default);
 		box-shadow: var(--shadow-3);
-		width: 560px; max-width: calc(100vw - 32px); max-height: 70vh;
-		display: flex; flex-direction: column; position: relative;
+		width: 560px;
+		max-width: 100%;
+		max-height: 70vh;
+		max-height: 70dvh;
+		display: flex;
+		flex-direction: column;
+		position: relative;
+		overflow: hidden;
 	}
 	.cmdk__panel::before {
-		content: ''; position: absolute;
-		top: -1px; left: -1px; right: -1px; height: 2px;
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 2px;
 		background: var(--ink-900);
+		z-index: 2;
 	}
 	.cmdk__input {
-		border: 0; border-bottom: 1px solid var(--border-soft);
-		background: transparent; font-family: var(--font-body);
-		font-size: 15px; color: var(--fg-1);
-		padding: 14px 16px; outline: none; width: 100%;
+		border: 0;
+		border-bottom: 1px solid var(--border-soft);
+		background: transparent;
+		font-family: var(--font-body);
+		font-size: 15px;
+		color: var(--fg-1);
+		padding: 16px 16px 14px;
+		outline: none;
+		width: 100%;
+		caret-color: var(--accent);
+		transition: border-color var(--dur-fast) var(--ease-std);
 	}
-	.cmdk__input::placeholder { color: var(--fg-3); }
-	.cmdk__list { overflow-y: auto; padding: 6px 0 8px; min-height: 0; }
+	.cmdk__input:focus {
+		border-bottom-color: var(--border-default);
+	}
+	.cmdk__input::placeholder {
+		color: var(--fg-3);
+	}
+	.cmdk__list {
+		position: relative;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 6px 0 8px;
+		min-height: 0;
+		scrollbar-width: thin;
+		scrollbar-color: var(--border-default) transparent;
+	}
+	.cmdk__highlight {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		background: var(--bg-raised);
+		box-shadow: inset 2px 0 0 var(--accent);
+		pointer-events: none;
+		transition: transform var(--dur-fast) var(--ease-out);
+		will-change: transform;
+	}
 	.cmdk__section {
-		font-family: var(--font-mono); font-size: 10.5px;
-		text-transform: uppercase; letter-spacing: 0.06em;
-		color: var(--fg-3); padding: 10px 16px 4px;
+		position: relative;
+		font-family: var(--font-mono);
+		font-size: 10.5px;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--fg-3);
+		padding: 10px 16px 4px;
 	}
 	.cmdk__row {
-		display: flex; align-items: center; gap: 12px;
-		padding: 8px 16px; cursor: pointer;
-		color: var(--fg-1); font-size: 14px;
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 8px 16px;
+		cursor: pointer;
+		color: var(--fg-2);
+		font-size: 14px;
+		transition: color var(--dur-fast) var(--ease-std);
+		-webkit-tap-highlight-color: transparent;
 	}
-	.cmdk__row--active { background: var(--bg-raised); }
+	.cmdk__row--active {
+		color: var(--fg-1);
+	}
+	.cmdk__row:active {
+		color: var(--accent-fg);
+	}
 	.cmdk__row__label {
-		flex: 1; min-width: 0; overflow: hidden;
-		text-overflow: ellipsis; white-space: nowrap;
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.cmdk__row__hint {
-		font-family: var(--font-mono); font-size: 10.5px;
-		color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.04em;
+		font-family: var(--font-mono);
+		font-size: 10.5px;
+		color: var(--fg-3);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		padding: 1px 6px;
+		border: 1px solid var(--border-soft);
+		border-bottom-width: 2px;
+		border-radius: var(--radius-1);
+		background: var(--bg-surface);
 	}
-	.cmdk__empty { padding: 20px 16px; color: var(--fg-3); font-size: 13px; }
+	.cmdk__empty {
+		position: relative;
+		padding: 20px 16px;
+		color: var(--fg-3);
+		font-size: 13px;
+		animation: nc-fade-in var(--dur-base) var(--ease-out);
+	}
+	@media (max-width: 760px) {
+		.cmdk {
+			padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+		}
+		.cmdk__panel {
+			max-height: calc(var(--visual-vh, 100dvh) - env(safe-area-inset-top, 0px) - 28px);
+		}
+		/* 16px stops iOS from zooming the page when the field takes focus. */
+		.cmdk__input {
+			font-size: 16px;
+			min-height: 52px;
+		}
+		.cmdk__row {
+			min-height: 44px;
+		}
+	}
 </style>

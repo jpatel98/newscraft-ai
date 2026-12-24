@@ -6,7 +6,9 @@
    ============================================================ */
 
 /* ---------- Fonts ---------- */
-@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+/* Loaded from src/app.html via <link rel="stylesheet"> so the font CSS is
+   fetched in parallel with the app stylesheet instead of after it (a CSS
+   @import is only discovered once this file has downloaded and parsed). */
 
 :root {
   color-scheme: light;

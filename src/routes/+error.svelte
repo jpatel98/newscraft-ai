@@ -69,7 +69,37 @@
 		gap: 8px;
 		margin-top: 24px;
 	}
+	.error-page > * {
+		animation: nc-rise var(--dur-slow) var(--ease-emphasized) both;
+	}
+	.error-page__title {
+		animation-delay: 40ms;
+	}
+	.error-page__detail {
+		animation-delay: 80ms;
+	}
+	.error-page__actions {
+		animation-delay: 120ms;
+	}
+	.error-page__actions .btn {
+		min-height: 40px;
+		-webkit-tap-highlight-color: transparent;
+	}
+	.error-page__actions .btn:active:not(:disabled) {
+		transform: translateY(1px) scale(0.99);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.error-page > * {
+			animation: none;
+		}
+	}
 	@media (max-width: 760px) {
+		.error-page__actions {
+			flex-direction: column;
+		}
+		.error-page__actions .btn {
+			width: 100%;
+		}
 		.error-page {
 			padding: calc(env(safe-area-inset-top, 0px) + 96px) 16px 56px;
 		}

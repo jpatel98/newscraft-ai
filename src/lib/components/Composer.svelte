@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import { fly, scale } from 'svelte/transition';
+	import { flip } from 'svelte/animate';
+	import { cubicOut } from 'svelte/easing';
 	import Send from 'lucide-svelte/icons/send-horizontal';
 	import Paperclip from 'lucide-svelte/icons/paperclip';
 	import FileText from 'lucide-svelte/icons/file-text';
@@ -83,6 +86,7 @@
 	let commandsLoaded = $state(true);
 	let slashIndex = $state(0);
 	let slashMenu: HTMLDivElement | undefined = $state();
+	let slashIndicator = $state<{ top: number; height: number } | null>(null);
 	let mounted = $state(false);
 	let hydratedDraftStorageKey = $state<string | null | undefined>(undefined);
 
@@ -98,8 +102,13 @@
 	);
 	const slashOpen = $derived(slashToken != null && slashRows.length > 0);
 
+	// Browsers with `field-sizing: content` grow the textarea in CSS; skipping the
+	// JS fallback there avoids a forced layout read on every keystroke.
+	const cssAutosize =
+		typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('field-sizing', 'content');
+
 	function autosize() {
-		if (!textarea) return;
+		if (!textarea || cssAutosize) return;
 		textarea.style.height = 'auto';
 		textarea.style.height = textarea.scrollHeight + 'px';
 	}
@@ -162,10 +171,15 @@
 		slashRows;
 		slashIndex;
 		queueMicrotask(() => {
-			slashMenu
-				?.querySelector<HTMLElement>(`[data-slash-index="${slashIndex}"]`)
-				?.scrollIntoView({ block: 'nearest' });
+			const row = slashMenu?.querySelector<HTMLElement>(`[data-slash-index="${slashIndex}"]`);
+			if (!row) return;
+			slashIndicator = { top: row.offsetTop, height: row.offsetHeight };
+			row.scrollIntoView({ block: 'nearest' });
 		});
+	});
+
+	$effect(() => {
+		if (!slashOpen) slashIndicator = null;
 	});
 
 	$effect(() => {
@@ -574,6 +588,11 @@
 				readyDocumentIds().length > 0)
 	);
 	const showInterruptHint = $derived(chat.streaming && value.trim().length > 0);
+	/** Visual only: the send button shows a spinner while a chat is being created
+	 * or a reply is streaming with nothing typed, and lights up once sendable. */
+	const sendState = $derived(
+		busy || (chat.streaming && !canSend) ? 'working' : canSend ? 'ready' : 'idle'
+	);
 </script>
 
 <form
@@ -608,6 +627,9 @@
 						class="composer__document"
 						class:composer__document--failed={document.state === 'failed'}
 						data-state={document.state}
+						animate:flip={{ duration: 200, easing: cubicOut }}
+						in:fly={{ y: 6, duration: 200, easing: cubicOut }}
+						out:scale={{ start: 0.96, duration: 120 }}
 					>
 						<div class="composer__document__icon" aria-hidden="true">
 							{#if document.state === 'uploading' || document.state === 'processing'}
@@ -642,9 +664,12 @@
 						class="composer__att"
 						class:composer__att--error={a.state === 'error'}
 						title={a.name}
+						animate:flip={{ duration: 200, easing: cubicOut }}
+						in:scale={{ start: 0.86, duration: 200, easing: cubicOut }}
+						out:scale={{ start: 0.86, duration: 120 }}
 					>
 						{#if a.state === 'ready' && a.image}
-							<img class="composer__att__thumb" src={a.image.dataUrl} alt={a.name} />
+							<img class="composer__att__thumb composer__att__thumb--ready" src={a.image.dataUrl} alt={a.name} />
 						{:else}
 							<div class="composer__att__thumb composer__att__thumb--ph">
 								{#if a.state === 'compressing'}compressing…{:else}error{/if}
@@ -672,7 +697,9 @@
 			</div>
 		{/if}
 		{#if attachError}
-			<div class="composer__error" role="alert">{attachError}</div>
+			<div class="composer__error" role="alert" in:fly={{ y: 4, duration: 160, easing: cubicOut }}>
+				{attachError}
+			</div>
 		{/if}
 		{#if slashOpen}
 			<div
@@ -681,6 +708,13 @@
 				role="listbox"
 				aria-label="Slash commands"
 			>
+				<span
+					class="slash-menu__indicator"
+					class:slash-menu__indicator--ready={slashIndicator != null}
+					style:transform="translateY({slashIndicator?.top ?? 0}px)"
+					style:height="{slashIndicator?.height ?? 0}px"
+					aria-hidden="true"
+				></span>
 				{#each slashRows as cmd, i (cmd.slash)}
 					<button
 						type="button"
@@ -737,10 +771,25 @@
 			<button
 				type="submit"
 				class="composer__send"
+				class:composer__send--ready={canSend}
+				data-state={sendState}
 				disabled={!canSend}
 				aria-label="Send message"
 			>
-				<Send size="14" strokeWidth={2} />
+				<span class="composer__send__icon" aria-hidden="true">
+					{#key sendState === 'working'}
+						<span
+							class="composer__send__glyph"
+							in:scale={{ start: 0.5, duration: 180, easing: cubicOut }}
+						>
+							{#if sendState === 'working'}
+								<LoaderCircle class="composer__send__spinner" size="14" strokeWidth={2} />
+							{:else}
+								<Send size="14" strokeWidth={2} />
+							{/if}
+						</span>
+					{/key}
+				</span>
 				<span>Send</span>
 			</button>
 		</div>
@@ -780,6 +829,7 @@
 		border-radius: var(--radius-2);
 		pointer-events: none;
 		z-index: 2;
+		animation: nc-fade-in var(--dur-fast) var(--ease-out);
 	}
 	.composer__attachments {
 		display: flex;
@@ -802,6 +852,10 @@
 		border: 1px solid var(--border-default);
 		border-radius: var(--radius-2);
 		background: var(--bg-surface);
+		transition: border-color var(--dur-base) var(--ease-std);
+	}
+	.composer__document[data-state='ready'] .composer__document__icon {
+		animation: nc-pop var(--dur-base) var(--ease-spring);
 	}
 	.composer__document--failed {
 		border-color: color-mix(in srgb, var(--danger-fg, #b34040) 45%, var(--border-default));
@@ -857,11 +911,22 @@
 		background: transparent;
 		color: var(--fg-3);
 		cursor: pointer;
+		transition:
+			background var(--dur-fast) var(--ease-std),
+			color var(--dur-fast) var(--ease-std),
+			border-color var(--dur-fast) var(--ease-std),
+			transform var(--dur-instant) var(--ease-std);
 	}
-	.composer__document__remove:hover {
-		border-color: var(--border-soft);
+	@media (hover: hover) {
+		.composer__document__remove:hover {
+			border-color: var(--border-soft);
+			background: var(--bg-raised);
+			color: var(--fg-1);
+		}
+	}
+	.composer__document__remove:active {
+		transform: scale(0.92);
 		background: var(--bg-raised);
-		color: var(--fg-1);
 	}
 	.composer__document__remove:focus-visible {
 		outline: none;
@@ -884,6 +949,9 @@
 		border-radius: var(--radius-2);
 		display: block;
 		background: var(--bg-raised);
+	}
+	.composer__att__thumb--ready {
+		animation: nc-fade-in var(--dur-base) var(--ease-out);
 	}
 	.composer__att__thumb--ph {
 		display: flex;
@@ -914,15 +982,28 @@
 		justify-content: center;
 		cursor: pointer;
 		padding: 0;
+		box-shadow: var(--shadow-1);
 		transition:
 			background var(--dur-fast) var(--ease-std),
 			color var(--dur-fast) var(--ease-std),
-			border-color var(--dur-fast) var(--ease-std);
+			border-color var(--dur-fast) var(--ease-std),
+			transform var(--dur-instant) var(--ease-std);
 	}
-	.composer__att__remove:hover {
-		color: var(--fg-1);
-		background: var(--bg-raised);
-		border-color: var(--border-strong);
+	/* The 18px badge keeps its look; the hit area grows to 44px for touch. */
+	.composer__att__remove::before {
+		content: '';
+		position: absolute;
+		inset: -13px;
+	}
+	@media (hover: hover) {
+		.composer__att__remove:hover {
+			color: var(--fg-1);
+			background: var(--bg-raised);
+			border-color: var(--border-strong);
+		}
+	}
+	.composer__att__remove:active {
+		transform: scale(0.9);
 	}
 	.composer__att__remove:focus-visible {
 		outline: none;
@@ -959,8 +1040,41 @@
 		padding: 5px;
 		max-height: 292px;
 		overflow-y: auto;
+		overscroll-behavior: contain;
+		transform-origin: bottom center;
+		animation: slash-menu-in var(--dur-fast) var(--ease-out);
+	}
+	@keyframes slash-menu-in {
+		from {
+			opacity: 0;
+			transform: translateY(4px) scale(0.985);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	/* One highlight that glides between rows instead of each row repainting. */
+	.slash-menu__indicator {
+		position: absolute;
+		top: 0;
+		left: 5px;
+		right: 5px;
+		border-radius: var(--radius-1);
+		background: var(--bg-raised);
+		box-shadow: inset 2px 0 0 var(--accent);
+		opacity: 0;
+		pointer-events: none;
+		will-change: transform;
+	}
+	.slash-menu__indicator--ready {
+		opacity: 1;
+		transition:
+			transform var(--dur-fast) var(--ease-out),
+			height var(--dur-fast) var(--ease-out);
 	}
 	.slash-menu__row {
+		position: relative;
 		width: 100%;
 		border: 0;
 		background: transparent;
@@ -974,9 +1088,15 @@
 		gap: 10px;
 		align-items: center;
 	}
-	.slash-menu__row:hover,
-	.slash-menu__row--active {
-		background: var(--bg-raised);
+	.slash-menu__row:focus-visible {
+		outline: none;
+		box-shadow: var(--shadow-focus);
+	}
+	.slash-menu__row:active {
+		background: color-mix(in srgb, var(--bg-raised) 60%, transparent);
+	}
+	.slash-menu__row--active .slash-menu__slash {
+		color: var(--accent-fg);
 	}
 	.slash-menu__main {
 		min-width: 0;
@@ -1023,6 +1143,33 @@
 		.slash-menu__row {
 			grid-template-columns: 1fr;
 			gap: 3px;
+			min-height: 44px;
+		}
+		.composer__document__remove {
+			width: 44px;
+			height: 44px;
+		}
+		.composer__document {
+			grid-template-columns: 30px minmax(0, 1fr) 44px;
+		}
+	}
+	.composer__send__icon {
+		display: inline-grid;
+		place-items: center;
+		width: 14px;
+		height: 14px;
+	}
+	.composer__send__glyph {
+		display: inline-grid;
+		place-items: center;
+		transition: transform var(--dur-fast) var(--ease-out);
+	}
+	:global(.composer__send__spinner) {
+		animation: composer-document-spin 800ms linear infinite;
+	}
+	@media (hover: hover) {
+		.composer__send:hover:not(:disabled) .composer__send__glyph {
+			transform: translateX(2px);
 		}
 	}
 	.composer__hint--interrupt {

@@ -104,7 +104,7 @@
 	>
 		<FileText size="11" strokeWidth={1.6} aria-hidden="true" />
 		<span>{dispatching ? 'Starting' : 'Use answer'}</span>
-		<ChevronDown size="11" strokeWidth={1.7} aria-hidden="true" />
+		<span class="answer-actions__chev" aria-hidden="true"><ChevronDown size="11" strokeWidth={1.7} /></span>
 	</button>
 
 	{#if open}
@@ -166,13 +166,39 @@
 		font-weight: 500;
 		letter-spacing: 0;
 		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+		transition:
+			color var(--dur-fast) var(--ease-std),
+			background var(--dur-fast) var(--ease-std),
+			border-color var(--dur-fast) var(--ease-std),
+			transform var(--dur-instant) var(--ease-out);
 	}
 
-	.answer-actions__trigger:hover,
+	@media (hover: hover) {
+		.answer-actions__trigger:hover:not(:disabled) {
+			border-color: var(--border-soft);
+			background: var(--bg-raised);
+			color: var(--fg-1);
+		}
+	}
+
 	.answer-actions__trigger[aria-expanded='true'] {
 		border-color: var(--border-soft);
 		background: var(--bg-raised);
 		color: var(--fg-1);
+	}
+
+	.answer-actions__trigger:active:not(:disabled) {
+		transform: scale(0.97);
+	}
+
+	.answer-actions__chev {
+		display: inline-flex;
+		transition: transform var(--dur-base) var(--ease-out);
+	}
+
+	.answer-actions__trigger[aria-expanded='true'] .answer-actions__chev {
+		transform: rotate(180deg);
 	}
 
 	.answer-actions__trigger:focus-visible,
@@ -197,6 +223,8 @@
 		border-radius: var(--radius-2);
 		background: var(--bg-surface);
 		box-shadow: var(--shadow-2);
+		transform-origin: bottom left;
+		animation: nc-pop var(--dur-fast) var(--ease-out) both;
 	}
 
 	.answer-actions__item {
@@ -213,11 +241,23 @@
 		letter-spacing: 0;
 		text-align: left;
 		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+		transition: background var(--dur-instant) var(--ease-std);
 	}
 
-	.answer-actions__item:hover,
-	.answer-actions__item:focus-visible {
+	@media (hover: hover) {
+		.answer-actions__item:hover {
+			background: var(--bg-raised);
+		}
+	}
+
+	.answer-actions__item:focus-visible,
+	.answer-actions__item:active {
 		background: var(--bg-raised);
+	}
+
+	.answer-actions__error {
+		animation: nc-fade-in var(--dur-base) var(--ease-out) both;
 	}
 
 	.answer-actions__error {
@@ -252,6 +292,7 @@
 			border: 0;
 			background: color-mix(in srgb, var(--ink-900) 32%, transparent);
 			cursor: default;
+			animation: nc-fade-in var(--dur-base) var(--ease-out) both;
 		}
 		.answer-actions__menu {
 			position: fixed;
@@ -264,6 +305,17 @@
 			border-width: 1px 0 0;
 			border-radius: 14px 14px 0 0;
 			box-shadow: var(--shadow-3);
+			animation: nc-slide-up var(--dur-slow) var(--ease-emphasized) both;
+		}
+		/* Grab handle: tells the eye this is a sheet. */
+		.answer-actions__menu::before {
+			content: '';
+			display: block;
+			width: 36px;
+			height: 4px;
+			margin: 2px auto 0;
+			border-radius: 999px;
+			background: var(--border-default);
 		}
 		.answer-actions__sheet-title {
 			display: block;

@@ -77,17 +77,17 @@
 		</section>
 
 		<section class="landing__features" aria-label="NewsCraft capabilities">
-			<div>
+			<div style:--i={0}>
 				<BadgeCheck size="18" strokeWidth={1.8} />
 				<h2>Find relevant developments</h2>
 				<p>Ask for news across your market and beat, compare coverage, and inspect the sources behind research answers.</p>
 			</div>
-			<div>
+			<div style:--i={1}>
 				<Newspaper size="18" strokeWidth={1.8} />
 				<h2>Develop a reportable angle</h2>
 				<p>Share your show, deadline, and existing coverage. Explore story options, possible voices, and follow-up questions.</p>
 			</div>
-			<div>
+			<div style:--i={2}>
 				<ShieldCheck size="18" strokeWidth={1.8} />
 				<h2>Prepare copy for review</h2>
 				<p>Draft a producer brief, intro, OC/VO, or interview questions. Refine in the thread, then copy or export as Markdown.</p>
@@ -115,8 +115,8 @@
 						<span>{recentThreads.length} thread{recentThreads.length === 1 ? '' : 's'}</span>
 					</div>
 					<div class="chat-start__recent-list">
-						{#each recentThreads as thread (thread.id)}
-							<a href={`/c/${thread.id}`}>
+						{#each recentThreads as thread, i (thread.id)}
+							<a href={`/c/${thread.id}`} style:--i={i}>
 								<MessageSquare size="15" strokeWidth={1.7} aria-hidden="true" />
 								<span>
 									<strong>{thread.title}</strong>
@@ -456,14 +456,169 @@
 		color: var(--fg-4);
 	}
 
-	.chat-start__recent-list a:hover strong,
-	.chat-start__recent-list a:hover > :global(svg:last-child) {
-		color: var(--accent-fg);
+	/* ---- Motion + interaction polish ----
+	 * Entrance: hero, composer, then each recent thread rises in with a
+	 * 40ms stagger. Everything ends at transform: none so nothing inside the
+	 * composer gets a new containing block once the animation settles. */
+	.chat-start__hero,
+	.chat-start__composer,
+	.chat-start__section-head,
+	.chat-start__recent-list a {
+		animation: nc-rise var(--dur-slow) var(--ease-emphasized) both;
+	}
+
+	.chat-start__composer {
+		animation-delay: 40ms;
+	}
+
+	.chat-start__section-head {
+		animation-delay: 100ms;
+	}
+
+	.chat-start__recent-list a {
+		animation-delay: calc(140ms + var(--i, 0) * 40ms);
+		position: relative;
+		margin-inline: -8px;
+		padding-inline: 10px;
+		border-radius: var(--radius-1);
+		-webkit-tap-highlight-color: transparent;
+		transition:
+			background-color var(--dur-fast) var(--ease-std),
+			color var(--dur-fast) var(--ease-std),
+			transform var(--dur-instant) var(--ease-out);
+	}
+
+	.chat-start__recent-list strong,
+	.chat-start__recent-list a > :global(svg) {
+		transition:
+			color var(--dur-fast) var(--ease-std),
+			transform var(--dur-base) var(--ease-out);
+	}
+
+	.chat-start__recent-list a:active {
+		background: var(--bg-sunken);
+		transform: scale(0.99);
 	}
 
 	.chat-start__recent-list a:focus-visible {
 		outline: none;
 		box-shadow: var(--shadow-focus);
+		background: var(--bg-raised);
+	}
+
+	.chat-start__recent-list a:focus-visible strong,
+	.chat-start__recent-list a:focus-visible > :global(svg:last-child) {
+		color: var(--accent-fg);
+	}
+
+	@media (hover: hover) {
+		.chat-start__recent-list a:hover {
+			background: var(--bg-raised);
+		}
+
+		.chat-start__recent-list a:hover strong,
+		.chat-start__recent-list a:hover > :global(svg:last-child) {
+			color: var(--accent-fg);
+		}
+
+		.chat-start__recent-list a:hover > :global(svg:last-child) {
+			transform: translate(2px, -2px);
+		}
+
+		.chat-start__recent-list a:hover > :global(svg:first-child) {
+			color: var(--fg-1);
+		}
+	}
+
+	/* Marketing landing: copy, then panel, then the three features. */
+	.landing__copy > *,
+	.landing__panel,
+	.landing__features > div {
+		animation: nc-rise var(--dur-slow) var(--ease-emphasized) both;
+	}
+
+	.landing__copy > :nth-child(2) {
+		animation-delay: 40ms;
+	}
+
+	.landing__copy > :nth-child(3) {
+		animation-delay: 80ms;
+	}
+
+	.landing__copy > :nth-child(4) {
+		animation-delay: 120ms;
+	}
+
+	.landing__panel {
+		animation-name: nc-pop;
+		animation-delay: 120ms;
+	}
+
+	.landing__features > div {
+		animation-delay: calc(200ms + var(--i, 0) * 40ms);
+	}
+
+	.landing__primary,
+	.landing__secondary,
+	.landing__nav-link {
+		-webkit-tap-highlight-color: transparent;
+		transition:
+			background-color var(--dur-fast) var(--ease-std),
+			border-color var(--dur-fast) var(--ease-std),
+			color var(--dur-fast) var(--ease-std),
+			box-shadow var(--dur-fast) var(--ease-std),
+			transform var(--dur-instant) var(--ease-out);
+	}
+
+	.landing__primary :global(svg) {
+		transition: transform var(--dur-base) var(--ease-out);
+	}
+
+	.landing__primary:active,
+	.landing__secondary:active {
+		transform: translateY(1px) scale(0.99);
+	}
+
+	.landing__primary:focus-visible,
+	.landing__secondary:focus-visible,
+	.landing__nav-link:focus-visible,
+	.landing__brand:focus-visible {
+		outline: none;
+		box-shadow: var(--shadow-focus);
+		border-radius: var(--radius-2);
+	}
+
+	@media (hover: hover) {
+		.landing__primary:hover {
+			background: color-mix(in srgb, var(--fg-1) 86%, var(--bg-page));
+			box-shadow: var(--shadow-2);
+		}
+
+		.landing__primary:hover :global(svg) {
+			transform: translateX(3px);
+		}
+
+		.landing__secondary:hover {
+			border-color: var(--border-strong);
+			color: var(--fg-1);
+			background: var(--bg-raised);
+		}
+
+		.landing__nav-link:hover {
+			color: var(--fg-1);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.chat-start__hero,
+		.chat-start__composer,
+		.chat-start__section-head,
+		.chat-start__recent-list a,
+		.landing__copy > *,
+		.landing__panel,
+		.landing__features > div {
+			animation: none;
+		}
 	}
 
 	@media (max-width: 760px) {
@@ -532,7 +687,7 @@
 		.chat-start__composer :global(.composer__textarea) {
 			min-height: 36px;
 			padding-block: 8px;
-			font-size: 15px;
+			font-size: 16px;
 		}
 
 		.chat-start__section-head {
@@ -541,8 +696,10 @@
 		}
 
 		.chat-start__recent-list a {
-			min-height: 46px;
+			min-height: 48px;
 			padding-block: 8px;
+			margin-inline: -6px;
+			padding-inline: 6px;
 		}
 
 		.chat-start__recent-list a:nth-child(n + 3) {

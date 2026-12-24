@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { fly, slide } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import { chat } from '$lib/stores/chat.svelte';
 	import type { StreamToolCall } from '$lib/utils/stream-events';
 	import { dominantLiveLabel, liveHeadLabel, formatElapsed, toolStepLabel, toolStepDetail, toolStepResult, toolLabelKey, isHiddenToolStep } from '$lib/utils/tool-labels';
@@ -90,11 +92,11 @@
 {#if visible}
 	<div class="tool-activity" class:tool-activity--idle={!hasRunning} role="status" aria-live="polite">
 		{#if hasRunning || (activeTurn && chat.streaming)}
-		<div class="tool-activity__head">
+		<div class="tool-activity__head" transition:slide={{ duration: 180, easing: cubicOut }}>
 			<span class="pulse__dots tool-activity__dots" aria-hidden="true"
 				><span></span><span></span><span></span></span
 			>
-			<span class="tool-activity__label">{headLabel}</span>
+			<span class="tool-activity__label tool-activity__label--live">{headLabel}</span>
 			{#if runningTools.length > 1}
 				<span class="tool-activity__count">· {runningTools.length} actions</span>
 			{/if}
@@ -104,9 +106,9 @@
 		</div>
 		{/if}
 		{#if runningTools.length}
-			<ul class="tool-activity__actions" aria-label="Current actions">
+			<ul class="tool-activity__actions tool-activity__actions--live" aria-label="Current actions" transition:slide={{ duration: 180, easing: cubicOut }}>
 				{#each runningTools.slice(0, 5) as tool (tool.id)}
-					<li><span>{toolStepLabel(tool)}</span>{#if toolStepDetail(tool)}<span class="tool-activity__detail">{toolStepDetail(tool)}</span>{/if}</li>
+					<li in:fly={{ y: 4, duration: 180, easing: cubicOut }}><span>{toolStepLabel(tool)}</span>{#if toolStepDetail(tool)}<span class="tool-activity__detail">{toolStepDetail(tool)}</span>{/if}</li>
 				{/each}
 			</ul>
 		{/if}
@@ -126,7 +128,7 @@
 		{/if}
 
 		{#if showRecovery}
-			<div class="tool-activity__recovery" role="status">
+			<div class="tool-activity__recovery" role="status" transition:slide={{ duration: 200, easing: cubicOut }}>
 				<span class="tool-activity__recovery__msg">
 					This step is taking a while.
 				</span>
@@ -160,9 +162,58 @@
 	}
 
 	.tool-activity__results { margin-top: 4px; color: var(--fg-3); }
-	.tool-activity__results summary { cursor: pointer; }
+	.tool-activity__results summary {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 28px;
+		padding: 0 6px 0 2px;
+		margin-left: -2px;
+		border-radius: var(--radius-1);
+		list-style: none;
+		cursor: pointer;
+		user-select: none;
+		-webkit-tap-highlight-color: transparent;
+		transition:
+			color var(--dur-fast) var(--ease-std),
+			background var(--dur-fast) var(--ease-std);
+	}
+	.tool-activity__results summary::-webkit-details-marker { display: none; }
+	/* Chevron drawn in CSS so it can turn smoothly when the list opens. */
+	.tool-activity__results summary::before {
+		content: '';
+		width: 5px;
+		height: 5px;
+		border-right: 1.5px solid currentColor;
+		border-bottom: 1.5px solid currentColor;
+		transform: rotate(-45deg);
+		transition: transform var(--dur-base) var(--ease-out);
+		flex: none;
+	}
+	.tool-activity__results[open] summary::before { transform: rotate(45deg); }
+	@media (hover: hover) {
+		.tool-activity__results summary:hover { color: var(--fg-1); background: var(--bg-raised); }
+	}
+	.tool-activity__results summary:active { background: var(--bg-raised); }
+	.tool-activity__results summary:focus-visible { outline: none; box-shadow: var(--shadow-focus); color: var(--fg-1); }
+	.tool-activity__results[open] > .tool-activity__actions {
+		animation: nc-rise var(--dur-base) var(--ease-out) both;
+	}
 	.tool-activity__actions { list-style: none; margin: 4px 0; padding: 0; }
 	.tool-activity__actions li { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 3px 0; }
+	.tool-activity__results .tool-activity__actions li { padding-left: 11px; }
+	.tool-activity__actions--live li { position: relative; padding-left: 11px; }
+	.tool-activity__actions--live li::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 9px;
+		width: 4px;
+		height: 4px;
+		border-radius: 999px;
+		background: var(--cobalt-500);
+		animation: nc-pulse-dot 1.4s var(--ease-std) infinite;
+	}
 	.tool-activity__detail { color: var(--fg-3); overflow-wrap: anywhere; }
 	.tool-activity__result { flex-basis: 100%; color: var(--fg-2); overflow-wrap: anywhere; }
 
@@ -185,7 +236,33 @@
 	.tool-activity__label {
 		color: var(--fg-2);
 		font-weight: 500;
-		flex: 0 0 auto;
+		flex: 0 1 auto;
+		min-width: 0;
+	}
+
+	/* A soft light sweep across the live label: reads as "working" without
+	 * flicker. Paint-only, on one short line, and stopped by reduced motion. */
+	.tool-activity__label--live {
+		background: linear-gradient(
+				90deg,
+				var(--fg-2) 0%,
+				var(--fg-2) 40%,
+				var(--fg-4, var(--ink-200)) 50%,
+				var(--fg-2) 60%,
+				var(--fg-2) 100%
+			)
+			0 0 / 200% 100%;
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+		animation: nc-shimmer 2.4s linear infinite;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.tool-activity__label--live {
+			background: none;
+			color: var(--fg-2);
+		}
 	}
 
 	.tool-activity__count,
@@ -238,15 +315,28 @@
 		color: var(--fg-2);
 		border-radius: var(--radius-1);
 		cursor: pointer;
+		min-height: 28px;
 		transition:
 			background var(--dur-fast) var(--ease-std),
 			color var(--dur-fast) var(--ease-std),
-			border-color var(--dur-fast) var(--ease-std);
+			border-color var(--dur-fast) var(--ease-std),
+			transform var(--dur-instant) var(--ease-out);
 	}
 
-	.tool-activity__btn:hover {
-		border-color: var(--border-strong);
-		background: var(--bg-surface);
+	@media (hover: hover) {
+		.tool-activity__btn:hover {
+			border-color: var(--border-strong);
+			background: var(--bg-surface);
+		}
+		.tool-activity__btn--primary:hover {
+			background: var(--cobalt-700);
+			border-color: var(--cobalt-700);
+			color: var(--ink-0);
+		}
+	}
+
+	.tool-activity__btn:active {
+		transform: scale(0.97);
 	}
 
 	.tool-activity__btn:focus-visible {
@@ -260,9 +350,13 @@
 		border-color: var(--cobalt-500);
 	}
 
-	.tool-activity__btn--primary:hover {
-		background: var(--cobalt-700);
-		border-color: var(--cobalt-700);
-		color: var(--ink-0);
+	@media (max-width: 760px) {
+		.tool-activity__btn {
+			min-height: 44px;
+			padding: 0 14px;
+		}
+		.tool-activity__results summary {
+			min-height: 44px;
+		}
 	}
 </style>

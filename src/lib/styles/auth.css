@@ -1,0 +1,191 @@
+/* Auth pages (sign in, create account, reset, set password).
+ * Scoped under .auth so the shared .card / .field classes elsewhere are
+ * untouched. Imported by each auth route. */
+
+.auth {
+	background:
+		radial-gradient(120% 80% at 50% 0%, var(--bg-surface) 0%, transparent 60%),
+		var(--bg-page);
+}
+
+.auth .card {
+	max-width: 380px;
+	padding: 32px 28px 26px;
+	box-shadow: var(--shadow-2);
+	animation: nc-rise var(--dur-slow) var(--ease-emphasized) both;
+}
+
+.auth .card > * {
+	animation: nc-fade-in var(--dur-slow) var(--ease-out) both;
+	animation-delay: 60ms;
+}
+
+.auth .card__eyebrow {
+	animation-delay: 40ms;
+}
+
+.auth .card__title {
+	margin-bottom: 20px;
+}
+
+.auth .card__copy {
+	margin: -10px 0 20px;
+}
+
+.auth .field {
+	margin-bottom: 14px;
+}
+
+.auth .field__label {
+	transition: color var(--dur-fast) var(--ease-std);
+}
+
+.auth .field:focus-within .field__label {
+	color: var(--accent-fg);
+}
+
+.auth .field__input {
+	min-height: 42px;
+	background: var(--bg-surface);
+}
+
+@media (hover: hover) {
+	.auth .field__input:hover:not(:focus) {
+		border-color: var(--border-strong);
+	}
+}
+
+.auth .field__input[aria-invalid='true'] {
+	border-color: var(--flag-500);
+}
+
+/* Submit button: full width, press feedback, spinner while the page posts. */
+.auth__submit {
+	position: relative;
+	width: 100%;
+	min-height: 44px;
+	margin-top: 6px;
+	padding: 10px 16px;
+	font-size: 14px;
+	-webkit-tap-highlight-color: transparent;
+	transition:
+		background var(--dur-fast) var(--ease-std),
+		border-color var(--dur-fast) var(--ease-std),
+		box-shadow var(--dur-fast) var(--ease-std),
+		transform var(--dur-instant) var(--ease-out);
+}
+
+.auth__submit:active:not(:disabled) {
+	transform: translateY(1px) scale(0.99);
+}
+
+.auth__submit[aria-busy='true'] {
+	pointer-events: none;
+	background: var(--cobalt-600);
+	border-color: var(--cobalt-600);
+}
+
+.auth__spinner {
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	border: 2px solid color-mix(in srgb, var(--ink-25) 35%, transparent);
+	border-top-color: var(--ink-25);
+	animation:
+		nc-fade-in var(--dur-fast) var(--ease-out) both,
+		auth-spin 700ms linear infinite;
+}
+
+@keyframes auth-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.auth .auth-link {
+	min-height: 32px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin-top: 8px;
+	text-underline-offset: 3px;
+	transition: color var(--dur-fast) var(--ease-std);
+}
+
+.auth .auth__submit + .auth-link {
+	margin-top: 14px;
+}
+
+.auth .auth-link:active {
+	color: var(--accent-press);
+}
+
+/* Error: a quiet callout that nudges once when it appears. */
+.auth .field__error {
+	margin-top: 14px;
+	padding: 10px 12px;
+	border: 1px solid color-mix(in srgb, var(--flag-700) 30%, transparent);
+	border-left: 3px solid var(--flag-700);
+	background: var(--flag-50);
+	color: var(--flag-700);
+	font-family: var(--font-body);
+	font-size: 13px;
+	line-height: 1.45;
+	text-transform: none;
+	letter-spacing: 0;
+	animation:
+		nc-fade-in var(--dur-base) var(--ease-out) both,
+		auth-nudge 360ms var(--ease-out) 80ms both;
+}
+
+@keyframes auth-nudge {
+	0%,
+	100% {
+		transform: none;
+	}
+	20% {
+		transform: translateX(-4px);
+	}
+	45% {
+		transform: translateX(3px);
+	}
+	70% {
+		transform: translateX(-2px);
+	}
+}
+
+.auth [role='status'] {
+	animation: nc-fade-in var(--dur-base) var(--ease-out) both;
+}
+
+@media (max-width: 760px) {
+	.auth .card {
+		max-width: 420px;
+		padding: 28px 20px 22px;
+		box-shadow: var(--shadow-1);
+	}
+
+	/* 16px stops iOS from zooming into the field on focus. */
+	.auth .field__input {
+		min-height: 46px;
+		font-size: 16px;
+	}
+
+	.auth__submit {
+		min-height: 48px;
+		font-size: 15px;
+	}
+
+	.auth .auth-link {
+		min-height: 44px;
+		margin-top: 2px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.auth .card,
+	.auth .card > *,
+	.auth .field__error {
+		animation: none;
+	}
+}

@@ -230,14 +230,21 @@
 		btn.className = 'md-code__copy';
 		btn.setAttribute('aria-label', 'Copy code');
 		btn.textContent = 'Copy';
+		let resetTimer: ReturnType<typeof setTimeout> | null = null;
 		btn.addEventListener('click', async () => {
+			if (resetTimer) clearTimeout(resetTimer);
 			try {
 				await navigator.clipboard.writeText(text);
 				btn.textContent = 'Copied';
-				setTimeout(() => (btn.textContent = 'Copy'), 1200);
+				btn.dataset.state = 'done';
 			} catch {
 				btn.textContent = 'Failed';
+				btn.dataset.state = 'failed';
 			}
+			resetTimer = setTimeout(() => {
+				btn.textContent = 'Copy';
+				delete btn.dataset.state;
+			}, 1400);
 		});
 		head.appendChild(btn);
 
@@ -253,7 +260,9 @@
 	}
 </script>
 
-<div bind:this={container} class="md">
+<!-- md--streaming draws the caret after the last line of text while tokens
+     arrive (see components.css); nothing here animates per token. -->
+<div bind:this={container} class="md" class:md--streaming={partial}>
 	{@html html}
 </div>
 
@@ -277,12 +286,24 @@
 		line-height: 1;
 		letter-spacing: 0;
 		cursor: pointer;
+		transition:
+			background var(--dur-fast) var(--ease-std),
+			border-color var(--dur-fast) var(--ease-std),
+			color var(--dur-fast) var(--ease-std),
+			transform var(--dur-instant) var(--ease-out);
 	}
 
-	:global(.md .md-citation:hover) {
-		border-color: var(--cobalt-400);
+	@media (hover: hover) {
+		:global(.md .md-citation:hover) {
+			border-color: var(--cobalt-400);
+			background: var(--cobalt-100);
+			color: var(--cobalt-800);
+		}
+	}
+
+	:global(.md .md-citation:active) {
+		transform: scale(0.94);
 		background: var(--cobalt-100);
-		color: var(--cobalt-800);
 	}
 
 	:global(.md .md-citation:focus-visible) {

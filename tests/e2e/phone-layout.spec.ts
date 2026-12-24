@@ -42,6 +42,8 @@ test('on a phone the chat title shares the toolbar row and Use answer opens a bo
 	await page.getByTestId('answer-utility-bar').getByRole('button', { name: /use answer/i }).click();
 	const menu = page.getByRole('menu', { name: 'Use answer as' });
 	await expect(menu).toBeVisible();
+	// The sheet slides up; wait for it to land before measuring.
+	await expect.poll(async () => { const b = await menu.boundingBox(); return b ? Math.round(b.y + b.height) : 0; }).toBe(844);
 	const sheet = (await menu.boundingBox())!;
 	expect(sheet.x).toBe(0);
 	expect(sheet.width).toBe(390);
@@ -101,6 +103,15 @@ test('on a phone the story ledger is a bottom sheet you open from the peek bar a
 	await page.getByRole('button', { name: 'Expand story ledger' }).click();
 	await expect(sheet).toHaveAttribute('data-snap', 'full');
 
+	// Let the sheet and card entrance motion settle before measuring the card.
+	await sheet.evaluate((el) =>
+		Promise.all(
+			el
+				.getAnimations({ subtree: true })
+				.filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+				.map((a) => a.finished.catch(() => undefined))
+		)
+	);
 	const card = (await page.locator('.story-claim').first().boundingBox())!;
 	await page.mouse.move(card.x + 30, card.y + 20);
 	await page.mouse.down();

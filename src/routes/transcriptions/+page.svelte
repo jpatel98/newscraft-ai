@@ -250,13 +250,13 @@
 			{/if}
 		</div>
 		{#if transcripts.length === 0}
-			<p class="tx-empty">Nothing yet. Your first transcript will show up here.</p>
+			<p class="tx-empty tx-empty--first">Nothing yet. Your first transcript will show up here.</p>
 		{:else if filtered.length === 0}
 			<p class="tx-empty">No transcripts match “{query}”.</p>
 		{:else}
 			<ul class="tx-list">
-				{#each filtered as t (t.id)}
-					<li>
+				{#each filtered as t, i (t.id)}
+					<li style:--i={Math.min(i, 12)}>
 						<a href={`/transcriptions/${t.id}`}>
 							<AudioLines size="15" strokeWidth={1.6} />
 							<span class="tx-list__main">

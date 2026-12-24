@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { fly, slide } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import { chat, type ActivePlan } from '$lib/stores/chat.svelte';
 	import type { PublicAgentDecision } from '@newscraft/shared';
 	import { publicActivityText, publicPlanStepLabel, publicPlanStepDetail } from '$lib/utils/tool-labels';
@@ -73,6 +75,7 @@
 		class="plan-timeline"
 		class:plan-timeline--collapsed={!expanded}
 		class:plan-timeline--has-failures={hasFailures}
+		class:plan-timeline--live={activeTurn}
 		data-testid="plan-timeline"
 		role="status"
 		aria-live="polite"
@@ -88,7 +91,7 @@
 		>
 			{#if !expanded || !activeTurn || chat.hasAssistantOutput || !plan}
 				<!-- Collapsed summary -->
-				<span class="plan-timeline__chevron" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+				<span class="plan-timeline__chevron" class:plan-timeline__chevron--open={expanded} aria-hidden="true">▸</span>
 				<span class="plan-timeline__summary-label">{summaryLabel}</span>
 				{#if plan && (!activeTurn || !chat.streaming)}
 					<span class="plan-timeline__summary-count">{hasCoverage ? `${coverageDone}/${coverageTotal}` : `${doneCount}/${totalSteps}`}</span>
@@ -104,10 +107,12 @@
 		</button>
 
 		{#if expanded}
+			<div class="plan-timeline__body" transition:slide={{ duration: 220, easing: cubicOut }}>
 			{#if plan}
 			<ol class="plan-timeline__steps" aria-label="Research steps">
 				{#each plan.steps as step (step.id)}
 					<li
+						in:fly={{ y: 4, duration: 180, easing: cubicOut }}
 						class="plan-timeline__step plan-timeline__step--{step.status}"
 						data-testid="plan-step"
 						data-step-status={step.status}
@@ -160,6 +165,7 @@
 					{/each}
 				</ul>
 			{/if}
+			</div>
 		{/if}
 	</div>
 {/if}
@@ -180,6 +186,7 @@
 		max-width: 100%;
 		min-width: 0;
 		overflow: hidden;
+		transition: border-left-color var(--dur-slow) var(--ease-std);
 	}
 
 	.plan-timeline--has-failures {
@@ -206,9 +213,17 @@
 		letter-spacing: inherit;
 		cursor: pointer;
 		text-align: left;
+		-webkit-tap-highlight-color: transparent;
+		transition: background var(--dur-fast) var(--ease-std);
 	}
 
-	.plan-timeline__head:hover {
+	@media (hover: hover) {
+		.plan-timeline__head:hover {
+			background: var(--bg-raised);
+		}
+	}
+
+	.plan-timeline__head:active {
 		background: var(--bg-raised);
 	}
 
@@ -244,6 +259,13 @@
 		font-size: 10px;
 		font-style: normal;
 		min-width: 10px;
+		display: inline-flex;
+		justify-content: center;
+		transition: transform var(--dur-base) var(--ease-out);
+	}
+
+	.plan-timeline__chevron--open {
+		transform: rotate(90deg);
 	}
 
 	.plan-timeline__chevron--right {
@@ -276,6 +298,20 @@
 		gap: 8px;
 		padding: 5px 10px 5px 10px;
 		min-height: 28px;
+		transition: background var(--dur-base) var(--ease-std);
+	}
+
+	.plan-timeline__step--running {
+		background: color-mix(in srgb, var(--cobalt-100) 32%, transparent);
+	}
+
+	/* Live turn only: a finished step's mark pops in as it lands. Saved plans
+	 * opened later stay still. */
+	.plan-timeline--live .plan-timeline__step-check,
+	.plan-timeline--live .plan-timeline__step-fail,
+	.plan-timeline--live .plan-timeline__step-skip {
+		display: inline-block;
+		animation: nc-pop var(--dur-base) var(--ease-spring) both;
 	}
 
 	.plan-timeline__step + .plan-timeline__step {
@@ -404,9 +440,23 @@
 		max-width: 100%;
 	}
 
-	.plan-timeline__step-source-link:hover {
+	@media (hover: hover) {
+		.plan-timeline__step-source-link:hover {
+			text-decoration: underline;
+			color: var(--cobalt-700, var(--cobalt-500));
+		}
+	}
+
+	.plan-timeline__step-source-link:focus-visible {
+		outline: none;
+		box-shadow: var(--shadow-focus);
 		text-decoration: underline;
-		color: var(--cobalt-700, var(--cobalt-500));
+	}
+
+	@media (max-width: 760px) {
+		.plan-timeline__head {
+			min-height: 44px;
+		}
 	}
 
 	@media (max-width: 620px) {

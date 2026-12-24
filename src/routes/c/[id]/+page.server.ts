@@ -17,7 +17,12 @@ import {
 export const load: PageServerLoad = async ({ params, locals }) => {
 	if (!locals.user) throw error(401, 'unauthorized');
 	const accountId = locals.user.id;
-	const loaded = await measureRequest(locals, 'chat_snapshot', () => getConversationLoad(accountId, params.id, MESSAGE_PAGE_SIZE));
+	// The project membership lookup is independent of the snapshot, so run both
+	// round trips concurrently instead of awaiting the project after artifacts.
+	const [loaded, project] = await Promise.all([
+		measureRequest(locals, 'chat_snapshot', () => getConversationLoad(accountId, params.id, MESSAGE_PAGE_SIZE)),
+		getConversationProject(accountId, params.id)
+	]);
 	if (!loaded) throw error(404, 'not found');
 	const { conversation: convo, messages: candidateRows, totalCount, activeRun, actionSummary, durableRuns } = loaded;
 	const runByAssistant = new Map(durableRuns.map((run) => [run.assistantMessageId, run]));
@@ -51,7 +56,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const actionView = (message: (typeof actionSummary)['latestUser']): ThreadMessageView | null =>
 		message ? rowsToThreadMessages([message], new Map())[0] : null;
 	return {
-		project: await getConversationProject(accountId, params.id) ?? null,
+		project: project ?? null,
 		conversation: { id: convo.id, title: convo.title, updatedAt: convo.updatedAt },
 		messages,
 		history: {
