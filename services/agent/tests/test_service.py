@@ -69,7 +69,7 @@ class OwnedAgentServiceTests(unittest.TestCase):
             configured=configured,
             start=AsyncMock(return_value={"accepted": True, "run_id": "run-1", "state": "queued"}),
             cancel=AsyncMock(return_value={"accepted": True, "run_id": "run-1", "state": "cancel_requested"}),
-            jobs={}, recover=AsyncMock(), close=AsyncMock(), publish_artifact_from_tool=AsyncMock(), runtime_checkpoint=AsyncMock(),
+            recover=AsyncMock(), close=AsyncMock(), publish_artifact_from_tool=AsyncMock(), runtime_checkpoint=AsyncMock(),
             capacity_snapshot=lambda: {"active_runs": 0, "queued_runs": 0, "limits": {}},
         )
         runner = SimpleNamespace(readiness=AsyncMock(return_value={
@@ -560,17 +560,23 @@ class PeriodicRecoveryTests(unittest.IsolatedAsyncioTestCase):
                 raise asyncio.CancelledError
             expired = True
 
-        worker = SimpleNamespace(recover=recover, jobs={})
+        worker = SimpleNamespace(recover=recover, capacity_snapshot=self._capacity)
         with self.assertRaises(asyncio.CancelledError):
             await _durable_recovery_loop(worker, sleep=advance_lease_time)
         self.assertEqual(checks, [False, True])
         self.assertEqual(recovered, ["saved-run"])
         self.assertEqual(sleeps, [15, 15])
 
+    @staticmethod
+    def _capacity(active=0, queued=0):
+        return {"active_runs": active, "queued_runs": queued}
+
     async def _checks_over(self, seconds, *, active=lambda now: False):
         now = 0.0
         checks = []
-        worker = SimpleNamespace(jobs={})
+        # A finished run stays in jobs for the life of the process.
+        worker = SimpleNamespace(jobs={"finished": object()},
+                                 capacity_snapshot=lambda: self._capacity(active=int(active(now))))
 
         async def recover():
             checks.append(now)
@@ -578,7 +584,6 @@ class PeriodicRecoveryTests(unittest.IsolatedAsyncioTestCase):
         async def advance(interval):
             nonlocal now
             now += interval
-            worker.jobs = {"run": object()} if active(now) else {}
             if now > seconds:
                 raise asyncio.CancelledError
 
@@ -598,7 +603,7 @@ class PeriodicRecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([check for check in checks if check >= 1200], [1200.0 + 15 * n for n in range(42)])
 
     async def test_failed_poll_retries_without_logging_request_details(self):
-        worker = SimpleNamespace(jobs={}, recover=AsyncMock(side_effect=[RuntimeError("fixture-secret-request-detail"), None]))
+        worker = SimpleNamespace(capacity_snapshot=self._capacity, recover=AsyncMock(side_effect=[RuntimeError("fixture-secret-request-detail"), None]))
         intervals = []
 
         async def advance(seconds):

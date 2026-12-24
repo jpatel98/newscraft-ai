@@ -346,7 +346,9 @@ async def _durable_recovery_loop(
     last_check: float | None = None
     while True:
         now = clock()
-        if worker.jobs:
+        # Finished runs stay in worker.jobs, so count only unfinished work.
+        capacity = worker.capacity_snapshot()
+        if capacity["active_runs"] or capacity["queued_runs"]:
             last_active = now
         if (last_check is None or now - last_active < RECOVERY_ACTIVE_WINDOW_SECONDS
                 or now - last_check >= RECOVERY_IDLE_INTERVAL_SECONDS):
