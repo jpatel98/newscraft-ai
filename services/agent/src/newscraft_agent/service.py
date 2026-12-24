@@ -8,6 +8,7 @@ import logging
 import math
 import os
 import secrets
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Awaitable, Callable
@@ -34,6 +35,11 @@ from .retrieval import RetrievalConfig, retrieval_readiness
 logger = logging.getLogger(__name__)
 _PROCESS_INSTANCE_ID = uuid4().hex
 RECOVERY_POLL_INTERVAL_SECONDS = 15
+# Each recovery check makes the app query Postgres. Check every interval while
+# runs are active and for a while afterwards (longer than the 90 s run lease),
+# then only occasionally, so an idle worker lets a serverless database suspend.
+RECOVERY_ACTIVE_WINDOW_SECONDS = 600
+RECOVERY_IDLE_INTERVAL_SECONDS = 1800
 
 
 @dataclass(frozen=True)
@@ -333,17 +339,26 @@ async def _durable_recovery_loop(
     worker: DurableRunWorker,
     *,
     sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
+    clock: Callable[[], float] = time.monotonic,
 ) -> None:
     """Find leases that expire after startup without resetting a run's saved bounds."""
+    last_active = clock()
+    last_check: float | None = None
     while True:
-        try:
-            await worker.recover()
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            # Transport errors can contain credential-bearing request details.
-            # Keep the periodic scheduler's log fixed and retry on its bounded cadence.
-            logger.warning("Durable recovery check failed; retrying on the next interval")
+        now = clock()
+        if worker.jobs:
+            last_active = now
+        if (last_check is None or now - last_active < RECOVERY_ACTIVE_WINDOW_SECONDS
+                or now - last_check >= RECOVERY_IDLE_INTERVAL_SECONDS):
+            last_check = now
+            try:
+                await worker.recover()
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                # Transport errors can contain credential-bearing request details.
+                # Keep the periodic scheduler's log fixed and retry on its bounded cadence.
+                logger.warning("Durable recovery check failed; retrying on the next interval")
         await sleep(RECOVERY_POLL_INTERVAL_SECONDS)
 
 
