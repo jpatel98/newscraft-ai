@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const dbMocks = vi.hoisted(() => ({
 	getAgentRun: vi.fn(),
+	getAgentRunBinding: vi.fn(),
 	getAgentRunSubscriptionState: vi.fn(),
 	reconcileExpiredAgentRun: vi.fn(),
 	appendAgentRunEvents: vi.fn(),
@@ -52,6 +53,14 @@ const run = {
 	inputJson: JSON.stringify({ trace_id: 'trace_12345678', forwardedProps: { retrievalBackend: 'newscraft-local', archiveFallback: 'wayback' } }),
 	createdAt: 1_000, startedAt: 1_100, completedAt: null, cancelRequestedAt: null
 };
+
+/** The repository derives the binding from the stored run, so mirror whatever run the test saved. */
+function mockBindingFromRun() {
+	dbMocks.getAgentRunBinding.mockImplementation(async (...args: unknown[]) => {
+		const saved = await dbMocks.getAgentRun(...args);
+		return saved ? { tenantKey: saved.tenantKey, traceInputJson: saved.inputJson } : null;
+	});
+}
 
 function callbackRequest(overrides: Record<string, unknown> = {}) {
 	return new Request('http://localhost/api/internal/agent/runs/callback', {
@@ -139,6 +148,7 @@ describe('Agent internal run routes', () => {
 		vi.clearAllMocks();
 		authMocks.verifyAgentRunCallback.mockReturnValue(true);
 		dbMocks.getAgentRun.mockResolvedValue(run);
+		mockBindingFromRun();
 		dbMocks.appendAgentRunEvents.mockResolvedValue({ run, event: { cursor: 2 } });
 		dbMocks.listAgentRunEvents.mockResolvedValue([]);
 	});
@@ -236,6 +246,7 @@ describe('Agent internal run routes', () => {
 			run: { ...run, state: 'complete', assistantMessageId: 'assistant-1' },
 			event: { cursor: 2 }
 		});
+		dbMocks.getAgentRun.mockResolvedValue({ ...run, state: 'complete' });
 		dbMocks.listAgentRunEvents.mockResolvedValue([
 			{ cursor: 1, eventType: 'run.started', dataJson: '{}', createdAt: 1_100 },
 			{ cursor: 2, eventType: 'response.completed', dataJson: '{}', createdAt: 1_500 }
@@ -262,6 +273,7 @@ describe('Agent internal trace-bound control routes', () => {
 		vi.clearAllMocks();
 		authMocks.verifyAgentRunCallback.mockReturnValue(true);
 		dbMocks.getAgentRun.mockResolvedValue(run);
+		mockBindingFromRun();
 		dbMocks.claimAgentRunLease.mockResolvedValue({ ...run, leaseToken: 'lease-2' });
 		dbMocks.renewAgentRunLease.mockResolvedValue(run);
 		dbMocks.failQueuedAgentRun.mockResolvedValue({ ...run, state: 'failed' });
@@ -353,6 +365,7 @@ describe('Agent overload and recovery lease routes', () => {
 		vi.clearAllMocks();
 		authMocks.verifyAgentRunCallback.mockReturnValue(true);
 		dbMocks.getAgentRun.mockResolvedValue(run);
+		mockBindingFromRun();
 		dbMocks.failQueuedAgentRun.mockResolvedValue({ ...run, state: 'failed' });
 		dbMocks.releaseAgentRunLease.mockResolvedValue({ ...run, state: 'queued', leaseOwner: null, leaseToken: null });
 	});

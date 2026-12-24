@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, gt, inArray, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 import { createHash, randomUUID } from 'node:crypto';
 import { db } from './index';
 import { retryRead } from './read-retry';
@@ -79,6 +79,13 @@ export interface AgentRunCreateInput {
 }
 
 export type AgentRunRecord = typeof agentRuns.$inferSelect;
+/**
+ * A run without its request payload. `input_json` repeats the whole chat plus
+ * attached documents (up to 512 KB), so per-callback paths must not read it.
+ */
+export type AgentRunLiveRecord = Omit<AgentRunRecord, 'inputJson' | 'seededCitationsJson'>;
+/** Text callbacks never load a run's sources, citations or tools, so appends do not return them. */
+export type AgentRunAppendedRecord = Omit<AgentRunLiveRecord, 'sourcesJson' | 'citationsJson' | 'toolsJson'>;
 export type AgentRunEventRecord = typeof agentRunEvents.$inferSelect;
 export type AgentRunEventRead = Pick<
 	AgentRunEventRecord,
@@ -203,7 +210,7 @@ export interface AgentRunSnapshot {
 	errorMessage: string | null;
 }
 
-export function snapshotFromRun(run: AgentRunRecord): AgentRunSnapshot {
+export function snapshotFromRun(run: AgentRunLiveRecord): AgentRunSnapshot {
 	// Existing rows contain a plain tool array. Public activity uses an
 	// envelope in the same column so old runs need no data migration.
 	const toolData = parseJson<unknown>(run.toolsJson, []);
@@ -252,7 +259,7 @@ function publicActivityData(eventType: string, dataJson: string): string {
 }
 
 function applyAgentRunEventData(
-	run: AgentRunRecord,
+	run: AgentRunLiveRecord,
 	eventType: string,
 	data: Record<string, unknown>
 ): AgentRunSnapshot {
@@ -525,6 +532,42 @@ export async function getAgentRun(
 	return (rows[0] as AgentRunRecord | undefined) || null;
 }
 
+export interface AgentRunBinding {
+	tenantKey: string;
+	/** The run input reduced to its trace binding, for validateDurableTraceBinding. */
+	traceInputJson: string;
+}
+
+/**
+ * Read what authenticates a worker request without transferring the run input.
+ * Postgres cannot unescape NUL or lone surrogates while parsing JSON, so an
+ * input containing those escapes is returned whole instead.
+ */
+export async function getAgentRunBinding(accountId: string, runId: string): Promise<AgentRunBinding | null> {
+	const input = agentRuns.inputJson;
+	const rows = await db
+		.select({
+			tenantKey: agentRuns.tenantKey,
+			traceInputJson: sql<string>`CASE
+				WHEN ${input} ~* '\\\\u(0000|d[89a-f])' THEN ${input}
+				WHEN ${input} IS JSON OBJECT THEN CASE
+					WHEN ${input}::json -> 'trace_id' IS NULL THEN '{}'
+					ELSE json_build_object('trace_id', ${input}::json -> 'trace_id')::text
+				END
+				ELSE ''
+			END`
+		})
+		.from(agentRuns)
+		.where(
+			and(
+				eq(agentRuns.accountId, requireValue(accountId, 'accountId')),
+				eq(agentRuns.id, requireValue(runId, 'runId'))
+			)
+		)
+		.limit(1);
+	return (rows[0] as AgentRunBinding | undefined) || null;
+}
+
 /** Read only the fields needed by a live subscription poll. */
 export async function getAgentRunSubscriptionState(
 	accountId: string,
@@ -739,7 +782,7 @@ async function saveLedgerClaims(
 
 export async function appendAgentRunEvent(
 	accountId: string, runId: string, leaseOwner: string, leaseToken: string, input: AgentRunEventInput
-): Promise<{ run: AgentRunRecord; event: AgentRunEventRecord }> {
+): Promise<{ run: AgentRunAppendedRecord; event: AgentRunEventRecord }> {
 	return appendAgentRunEvents(accountId, runId, leaseOwner, leaseToken, [input]);
 }
 
@@ -749,7 +792,7 @@ export async function appendAgentRunEvents(
 	leaseOwner: string,
 	leaseToken: string,
 	inputs: AgentRunEventInput[]
-): Promise<{ run: AgentRunRecord; event: AgentRunEventRecord }> {
+): Promise<{ run: AgentRunAppendedRecord; event: AgentRunEventRecord }> {
 	const owner = requireValue(accountId, 'accountId');
 	const id = requireValue(runId, 'runId');
 	const worker = requireValue(leaseOwner, 'leaseOwner');
@@ -787,13 +830,34 @@ export async function appendAgentRunEvents(
 	// The run's citations as of this batch: what the ledger block's [n] numbers point at.
 	let ledgerCitations: CitationRecord[] = [];
 
-	const appended = await db.transaction(async (tx: any) => {
+	// Text is by far the most frequent callback and cannot change sources,
+	// citations or tools. Read those columns only for the first callback, which
+	// writes them to the message; otherwise the snapshot holds empty stand-ins
+	// that are never persisted.
+	const textOnly = validated.every(({ eventType, dataJson }) => {
+		const data = objectValue(parseJson<unknown>(dataJson, null));
+		return eventType === 'response.output_text.delta' && data !== null &&
+			Object.keys(data).every((key) => key === 'delta');
+	});
+	const { inputJson: _input, seededCitationsJson: _seeded, ...liveColumns } = getTableColumns(agentRuns);
+	const metadataColumn = (column: typeof agentRuns.sourcesJson | typeof agentRuns.citationsJson | typeof agentRuns.toolsJson) =>
+		sql<string>`CASE WHEN ${agentRuns.cursor} = 0 THEN ${column} ELSE '[]' END`;
+	const currentColumns = textOnly
+		? {
+				...liveColumns,
+				sourcesJson: metadataColumn(agentRuns.sourcesJson),
+				citationsJson: metadataColumn(agentRuns.citationsJson),
+				toolsJson: metadataColumn(agentRuns.toolsJson)
+			}
+		: liveColumns;
+
+	const appended: { run: AgentRunLiveRecord; event: AgentRunEventRecord } = await db.transaction(async (tx: any) => {
 		const [current] = (await tx
-			.select()
+			.select(currentColumns)
 			.from(agentRuns)
 			.where(and(eq(agentRuns.id, id), eq(agentRuns.accountId, owner)))
 			.for('update')
-			.limit(1)) as AgentRunRecord[];
+			.limit(1)) as AgentRunLiveRecord[];
 		if (!current) throw new AgentRunRepositoryError('not_found', 'run not found');
 		if (current.leaseOwner !== worker || current.leaseToken !== token) {
 			throw new AgentRunRepositoryError('stale_lease', 'run lease is stale');
@@ -939,9 +1003,8 @@ export async function appendAgentRunEvents(
 				if (snapshot.state === 'complete' && split.claims) terminalLedgerClaims = split.claims;
 			}
 		}
-		const inserted = await tx.insert(agentRunEvents).values(eventRows).returning() as AgentRunEventRecord[];
-		const event = inserted.find((row) => row.cursor === working.cursor);
-		if (!event) throw new Error('Agent run event insert returned no row');
+		await tx.insert(agentRunEvents).values(eventRows);
+		const event = eventRows[eventRows.length - 1] as AgentRunEventRecord;
 		for (const ref of artifactRefs) {
 			await tx.insert(agentRunArtifactRefs).values({ runId: id, revisionId: ref.revisionId, cursor: ref.cursor, createdAt: now })
 				.onConflictDoUpdate({ target: [agentRunArtifactRefs.runId, agentRunArtifactRefs.revisionId],
@@ -981,12 +1044,13 @@ export async function appendAgentRunEvents(
 			const toolsJson = serializeRunActivity(snapshot);
 			if (toolsJson !== current.toolsJson) runUpdate.toolsJson = toolsJson;
 		}
-		const [run] = (await tx
+		const [updated] = await tx
 			.update(agentRuns)
 			.set(runUpdate)
 			.where(and(eq(agentRuns.id, id), eq(agentRuns.accountId, owner)))
-			.returning()) as AgentRunRecord[];
-		if (!run) throw new AgentRunRepositoryError('not_found', 'run disappeared during event append');
+			.returning({ id: agentRuns.id });
+		const run = { ...current, ...runUpdate } as AgentRunLiveRecord;
+		if (!updated) throw new AgentRunRepositoryError('not_found', 'run disappeared during event append');
 
 		if (persistMessageSnapshot) {
 			// A still-streaming ledger fence must not reach the stored message.
@@ -1040,7 +1104,8 @@ export async function appendAgentRunEvents(
 	if (!replayed) {
 		await saveLedgerClaims(ledgerConversationId, ledgerMessageId, terminalLedgerClaims ?? ledgerClaims, ledgerCitations);
 	}
-	return appended;
+	const { sourcesJson: _sources, citationsJson: _citations, toolsJson: _tools, ...appendedRun } = appended.run;
+	return { run: appendedRun, event: appended.event };
 }
 
 export async function requestAgentRunCancellation(
@@ -1426,7 +1491,7 @@ export async function renewAgentRunLease(
 	leaseOwner: string,
 	leaseToken: string,
 	now = Date.now()
-): Promise<AgentRunRecord> {
+): Promise<Pick<AgentRunRecord, 'state' | 'leaseExpiresAt'>> {
 	const [run] = (await db
 		.update(agentRuns)
 		.set({ leaseExpiresAt: now + AGENT_LEASE_MS, updatedAt: now })
@@ -1440,7 +1505,9 @@ export async function renewAgentRunLease(
 				gt(agentRuns.leaseExpiresAt, now)
 			)
 		)
-		.returning()) as AgentRunRecord[];
+		.returning({ state: agentRuns.state, leaseExpiresAt: agentRuns.leaseExpiresAt })) as Array<
+		Pick<AgentRunRecord, 'state' | 'leaseExpiresAt'>
+	>;
 	if (!run) throw new AgentRunRepositoryError('stale_lease', 'run lease is stale');
 	return run;
 }

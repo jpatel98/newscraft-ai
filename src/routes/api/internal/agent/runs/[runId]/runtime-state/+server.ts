@@ -26,7 +26,8 @@ export const POST: RequestHandler = async ({ request, params }) => {
         const result = await runtimeCheckpoint({ runId: params.runId, accountId: body.account_id,
             tenantKey: body.tenant_key, leaseOwner: body.lease_owner, leaseToken: body.lease_token },
             body.state === undefined ? undefined : { version: body.version, state: body.state }, body.dispatch === true);
-        return json(result, { headers: { 'cache-control': 'no-store' } });
+        // A save acknowledges with the version alone; the worker already holds the state.
+        return json(body.state === undefined ? result : { version: result.version }, { headers: { 'cache-control': 'no-store' } });
     } catch (cause) {
         if (cause instanceof AgentRunRepositoryError) return json({ detail: cause.message, code: cause.code },
             { status: cause.code === 'not_found' ? 404 : cause.code === 'invalid_input' ? 400 : 409 });

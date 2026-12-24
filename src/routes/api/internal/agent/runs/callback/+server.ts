@@ -2,6 +2,7 @@ import { json, type RequestHandler } from '@sveltejs/kit';
 import {
 	appendAgentRunEvents,
 	getAgentRun,
+	getAgentRunBinding,
 	listAgentRunEvents,
 	AgentRunRepositoryError
 } from '$lib/server/db/agent-runs';
@@ -49,9 +50,9 @@ export const POST: RequestHandler = async ({ request }) => {
 	if (!accountId || !runId || !tenantKey || !leaseOwner || !leaseToken) {
 		return json({ detail: 'callback fields are required' }, { status: 400 });
 	}
-	const existing = await getAgentRun(accountId, runId);
+	const existing = await getAgentRunBinding(accountId, runId);
 	if (!existing || existing.tenantKey !== tenantKey) return json({ detail: 'run not found' }, { status: 404 });
-	const traceBinding = validateDurableTraceBinding(existing.inputJson, body.trace_id);
+	const traceBinding = validateDurableTraceBinding(existing.traceInputJson, body.trace_id);
 	if (!traceBinding.ok) {
 		return json(
 			{
@@ -92,10 +93,11 @@ export const POST: RequestHandler = async ({ request }) => {
 		if (result.run.state === 'complete' || result.run.state === 'failed' || result.run.state === 'cancelled') {
 			try {
 				const collection = await collectDurableRunEvents(accountId, runId, listAgentRunEvents);
-				recordChatDiagnostic(
+				const finished = await getAgentRun(accountId, runId);
+				if (finished) recordChatDiagnostic(
 					result.run.conversationId,
 					'chat.durable.terminal',
-					summarizeDurableRunTelemetry(result.run, collection.events, {
+					summarizeDurableRunTelemetry(finished, collection.events, {
 						eventsTruncated: collection.truncated
 					}),
 					{ id: `durable-terminal:${result.run.id}` }

@@ -13,7 +13,8 @@ export async function runtimeCheckpoint(binding: RuntimeBinding, update?: Runtim
         throw new AgentRunRepositoryError('invalid_input', 'invalid runtime checkpoint');
     }
     return db.transaction(async (tx: any) => {
-        const [run] = await tx.execute(sql`SELECT * FROM agent_runs WHERE id = ${binding.runId} AND account_id = ${binding.accountId} FOR UPDATE`);
+        const [run] = await tx.execute(sql`SELECT conversation_id, tenant_key, state, cancel_requested_at,
+            lease_owner, lease_token, lease_expires_at FROM agent_runs WHERE id = ${binding.runId} AND account_id = ${binding.accountId} FOR UPDATE`);
         if (!run || run.tenant_key !== binding.tenantKey) throw new AgentRunRepositoryError('not_found', 'run not found');
         if (run.lease_owner !== binding.leaseOwner || run.lease_token !== binding.leaseToken ||
             !run.lease_expires_at || Number(run.lease_expires_at) <= Date.now()) throw new AgentRunRepositoryError('stale_lease', 'run lease is no longer active');
@@ -27,12 +28,18 @@ export async function runtimeCheckpoint(binding: RuntimeBinding, update?: Runtim
         if (dispatch && AGENT_TERMINAL_STATES.includes(run.state)) {
             throw new AgentRunRepositoryError('terminal', 'run has ended');
         }
-        const [row] = await tx.execute(sql`SELECT state_json, version FROM agent_runtime_checkpoints
+        // The saved state can reach 8 MB. An ordinary save needs only its version;
+        // read the state back for a plain read or a possible lost-ack replay.
+        const savedState = update
+            ? sql`CASE WHEN version = ${update.version + 1} THEN state_json END`
+            : sql`state_json`;
+        const [row] = await tx.execute(sql`SELECT ${savedState} AS state_json, version FROM agent_runtime_checkpoints
             WHERE run_id = ${binding.runId} AND account_id = ${binding.accountId} FOR UPDATE`);
-        const current = { version: Number(row?.version ?? 0), state: row ? JSON.parse(row.state_json) : {} };
-        if (!update) return current;
-        if (update.version !== current.version) {
-            if (current.version === update.version + 1 && JSON.stringify(current.state) === JSON.stringify(update.state)) return current;
+        const version = Number(row?.version ?? 0);
+        const saved: Record<string, unknown> = row?.state_json ? JSON.parse(row.state_json) : {};
+        if (!update) return { version, state: saved };
+        if (update.version !== version) {
+            if (version === update.version + 1 && JSON.stringify(saved) === JSON.stringify(update.state)) return { version, state: saved };
             throw new AgentRunRepositoryError('stale_callback', 'runtime checkpoint changed');
         }
         await tx.execute(sql`INSERT INTO agent_runtime_checkpoints (run_id, account_id, state_json, version, updated_at)

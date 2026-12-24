@@ -44,7 +44,8 @@ describe.skipIf(!url)('combined conversation snapshot', () => {
 		expect(snapshot?.messages).toHaveLength(51);
 		expect(snapshot?.totalCount).toEqual(await getMessageCount(c.id));
 		expect(snapshot?.actionSummary).toEqual(await getConversationActionSummary(c.id));
-		expect(snapshot?.activeRun).toEqual(await getActiveAgentRun(account, c.id));
+		const { inputJson: _input, seededCitationsJson: _seeded, ...activeRun } = (await getActiveAgentRun(account, c.id))!;
+		expect(snapshot?.activeRun).toEqual(activeRun);
 		expect(snapshot?.durableRuns).toEqual(await listAgentRunStatesForMessages(account, c.id, page.map(m => m.id)));
 		expect(snapshot?.durableRuns[0]).toMatchObject({ state: 'writing' });
 		expect(snapshot?.actionSummary.latestUser?.id).toBe(`${c.id}-00`);
