@@ -758,7 +758,7 @@ async function builtinResponse(
 
 function dailyChatAllowance(): number {
 	const configured = Number(env.NEWSCRAFT_DAILY_CHATS_PER_ACCOUNT);
-	return Number.isSafeInteger(configured) && configured > 0 ? configured : 200;
+	return Number.isSafeInteger(configured) && configured > 0 ? configured : 50;
 }
 
 export const POST: RequestHandler = async ({ request, locals }) => {
