@@ -72,27 +72,22 @@ test.describe('settings page', () => {
 		await page.goto('/settings');
 
 		await expectSettingsFlow(page);
-		await expect(page.getByRole('button', { name: 'Create setup link' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Download conversations' })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 	});
 
 	test('does not expose the account directory or management controls to members', async ({
-		page,
 		browser
 	}) => {
-		await signIn(page);
-		await page.goto('/settings');
-		await page.getByRole('button', { name: 'Create setup link' }).click();
-		const setupUrl = await page.getByLabel('Setup link').inputValue();
-
 		const memberPage = await browser.newPage();
 		try {
-			await memberPage.goto(setupUrl);
 			const memberPassword = `member privacy ${Date.now()}`;
+			await memberPage.goto('/signup');
+			await memberPage.getByLabel('Full name').fill('Member Reporter');
+			await memberPage.getByLabel('Email').fill(`member-${Date.now()}@example.test`);
 			await memberPage.getByLabel('Password', { exact: true }).fill(memberPassword);
 			await memberPage.getByLabel('Confirm password').fill(memberPassword);
-			await memberPage.getByRole('button', { name: 'Save password' }).click();
+			await memberPage.getByRole('button', { name: 'Create account' }).click();
 			await expect(memberPage).toHaveURL(/\/$/);
 			await memberPage.goto('/settings');
 

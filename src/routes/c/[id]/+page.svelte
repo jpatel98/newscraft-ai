@@ -173,6 +173,8 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 	let activeArtifactSummary = $state<ArtifactSummary | null>(null);
 	const artifactDetailCache = new ArtifactDetailCache();
 	const artifactRequestGate = new ArtifactRequestGate();
+	/** Tries, about 8 seconds in all, before a message that never started a run is given back. */
+	const MAX_START_ATTEMPTS = 5;
 	let activeRunId = $state<string | null>(null);
 	let activeRunCursor = $state(0);
 	let activeRunStatus = $state<string | null>(null);
@@ -994,6 +996,9 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 						if (controller.signal.aborted) throw cause;
 						if (!shouldReconnectDurableRun(cause)) throw cause;
 						reconnectAttempts += 1;
+						// Nothing to reconnect to: the message never started a run, so
+						// stop and hand the draft back instead of waiting forever.
+						if (!activeRunId && reconnectAttempts >= MAX_START_ATTEMPTS) throw cause;
 						activeRunStatus = 'reconnecting';
 						updateAssistantOverlay({ durableState: 'reconnecting' });
 						const reconnectDelay = Math.min(500 * 2 ** Math.min(reconnectAttempts - 1, 4), 5_000);

@@ -48,7 +48,7 @@ async function expectNoTechnicalLeakage(page: Page) {
  * Calls /api/e2e/seed which is only active when E2E_SECRET is set in the
  * webserver env. Works whether the DB is fresh or pre-seeded.
  */
-async function ensureTestAccount(request: import('@playwright/test').APIRequestContext) {
+async function ensureTestAccount(request: import('@playwright/test').APIRequestContext): Promise<string> {
 	const res = await request.post('/api/e2e/seed', {
 		data: { secret: e2eSecret, password },
 		headers: { 'content-type': 'application/json' }
@@ -57,6 +57,7 @@ async function ensureTestAccount(request: import('@playwright/test').APIRequestC
 		const body = await res.text().catch(() => '');
 		throw new Error(`/api/e2e/seed returned ${res.status()}: ${body}`);
 	}
+	return ((await res.json()) as { email: string }).email;
 }
 
 async function seedConversation(
@@ -133,7 +134,7 @@ const SSE_ANSWER_FRAMES =
 	'data: [DONE]\n\n';
 
 /**
- * Intercept /api/chat/stream using a browser-side fetch override.
+ * Intercept /api/chat/runs using a browser-side fetch override.
  *
  * Uses page.addInitScript() to replace window.fetch in the browser before the
  * page loads. The override returns a real ReadableStream (not a buffered body)
@@ -157,7 +158,7 @@ async function interceptChatStreamWithPlanFixture(
 			const originalFetch = window.fetch.bind(window);
 			window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
 				const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input as Request).url;
-				if (!url.includes('/api/chat/stream')) {
+				if (!url.includes('/api/chat/runs')) {
 					return originalFetch(input, init);
 				}
 
@@ -247,7 +248,7 @@ async function installAnswerActionStreamFixture(page: Page) {
 					: input instanceof URL
 						? input.href
 						: (input as Request).url;
-			if (!url.includes('/api/chat/stream')) return originalFetch(input, init);
+			if (!url.includes('/api/chat/runs')) return originalFetch(input, init);
 			state.__answerActionRequests?.push(JSON.parse(String(init?.body || '{}')));
 			const encoder = new TextEncoder();
 			const stream = new ReadableStream<Uint8Array>({
@@ -381,19 +382,41 @@ test.describe.serial('NewsCraft app shell', () => {
 		await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
 
 		// Wrong-password rejection
+		const email = await ensureTestAccount(page.request);
+		await page.getByLabel('Email').fill(email);
 		await page.getByLabel('Password', { exact: true }).fill('wrong password');
 		await page.getByRole('button', { name: 'Sign in' }).click();
-		await expect(page.getByRole('alert')).toHaveText('That password did not match an active account.');
+		await expect(page.getByRole('alert')).toContainText('Sign-in failed. Check your email, password');
+		await expect(page.getByLabel('Email')).toHaveValue(email);
 		await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('aria-invalid', 'true');
 
 		// Open-redirect protection
 		await page.goto('/login?next=https://evil.test/phish');
+		await page.getByLabel('Email').fill(email);
 		await page.getByLabel('Password', { exact: true }).fill(password);
 		await page.getByRole('button', { name: 'Sign in' }).click();
 		await expect(page).toHaveURL(/\/$/);
 		await expectChatStartHome(page);
 		expect(problems).toEqual([]);
 	});
+
+	for (const path of ['/login', '/signup']) {
+		test(`keeps an email typed on ${path} before the page finishes loading`, async ({ page }) => {
+			// Hold every script so the form is on screen but not yet interactive.
+			let release = () => {};
+			const held = new Promise<void>((resolve) => (release = resolve));
+			await page.route('**/*', async (route) => {
+				if (route.request().resourceType() === 'script') await held;
+				await route.continue();
+			});
+			await page.goto(path, { waitUntil: 'commit' });
+			const email = page.getByLabel('Email');
+			await email.fill('early@example.test');
+			release();
+			await page.waitForLoadState('networkidle');
+			await expect(email).toHaveValue('early@example.test');
+		});
+	}
 
 	test('keeps the primary flow usable on a mobile viewport', async ({ page }) => {
 		const problems = await collectPageProblems(page);
@@ -507,10 +530,13 @@ test.describe.serial('NewsCraft app shell', () => {
 				document.querySelectorAll<HTMLElement>(
 					'.cmdbar__btn, [data-testid="answer-utility-bar"] button, [data-testid="answer-utility-bar"] a'
 				)
-			).map((element) => {
-				const rect = element.getBoundingClientRect();
-				return { width: rect.width, height: rect.height };
-			})
+			)
+				// The phone bar hides its search button on purpose: search is in the drawer.
+				.filter((element) => element.getClientRects().length > 0)
+				.map((element) => {
+					const rect = element.getBoundingClientRect();
+					return { width: rect.width, height: rect.height };
+				})
 		);
 		expect(mobileTargetSizes.length).toBeGreaterThan(0);
 		expect(mobileTargetSizes.every(({ width, height }) => width >= 44 && height >= 44)).toBe(true);
@@ -683,6 +709,7 @@ test.describe('keyboard navigation and dialog focus', () => {
 		});
 
 		await page.goto('/');
+		await expect(page.locator('.shell')).toHaveAttribute('data-ready', 'true');
 		await page.getByRole('button', { name: 'Search threads' }).click();
 		const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
 		const search = sidebar.getByRole('combobox', { name: 'Search your threads' });
@@ -748,7 +775,7 @@ test.describe('plan timeline UI', () => {
 		const { id: convId } = (await seedRes.json()) as { id: string };
 
 		// Install the browser-side fetch override BEFORE navigating to the thread.
-		// This replaces window.fetch so the real /api/chat/stream is never hit.
+		// This replaces window.fetch so the real /api/chat/runs is never hit.
 		// Phase 1 (plan frames) streams immediately; phase 2 (answer) is held
 		// until we call releaseStream().
 		const releaseStream = await interceptChatStreamWithPlanFixture(page);
@@ -779,7 +806,7 @@ test.describe('plan timeline UI', () => {
 		await expect(page.locator('[data-testid="plan-timeline"]')).toBeVisible({
 			timeout: 5_000
 		});
-		await expect(page.getByText('Researching', { exact: true })).toBeVisible();
+		await expect(page.locator('.plan-timeline__head-label')).toHaveText('Researching');
 		await expect(
 			page.getByRole('button', { name: /approve|start research|continue research/i })
 		).toHaveCount(0);
@@ -913,6 +940,11 @@ test.describe('plan timeline UI', () => {
 		await expect
 			.poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight))
 			.toBeGreaterThan(96);
+		// The thread opens at the latest message, then settles once more shortly after.
+		await expect
+			.poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+			.toBeLessThan(96);
+		await page.waitForTimeout(200);
 		await scroller.evaluate((el) => {
 			el.scrollTop = 0;
 			el.dispatchEvent(new Event('scroll'));
@@ -1409,13 +1441,14 @@ test.describe('private PDF composer lifecycle', () => {
 			buffer: Buffer.from('%PDF-1.4\nretry fixture')
 		});
 		await expect(page.getByText('2 pages ready', { exact: true })).toBeVisible();
-		await page.route('**/api/chat/stream', (route) =>
+		await page.route('**/api/chat/runs', (route) =>
 			route.fulfill({ status: 503, contentType: 'text/plain', body: 'unavailable' })
 		);
 		const composer = page.getByLabel('Message NewsCraft');
 		await composer.fill('Summarize this private PDF.');
 		await page.getByRole('button', { name: 'Send message' }).click();
-		await expect(composer).toHaveValue('Summarize this private PDF.');
+		// The app retries for a few seconds before it gives the draft back.
+		await expect(composer).toHaveValue('Summarize this private PDF.', { timeout: 15_000 });
 		await expect(page.getByText('2 pages ready', { exact: true })).toBeVisible();
 		await expect(page.getByText("Couldn't send. Your draft is still here.", { exact: true })).toBeVisible();
 	});

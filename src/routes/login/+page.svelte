@@ -32,7 +32,7 @@
 				required
 				name="email"
 				autocomplete="username"
-				value={form?.email ?? ''}
+				defaultValue={form?.email ?? ''}
 				aria-describedby={hasError ? 'login-error' : 'login-access-note'}
 			/>
 		</div>

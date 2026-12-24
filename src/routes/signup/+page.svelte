@@ -30,7 +30,7 @@
 				name="name"
 				autocomplete="name"
 				maxlength={80}
-				value={form?.name ?? ''}
+				defaultValue={form?.name ?? ''}
 				bind:this={nameInput}
 				required
 			/>
@@ -44,7 +44,7 @@
 				type="email"
 				name="email"
 				autocomplete="email"
-				value={form?.email ?? ''}
+				defaultValue={form?.email ?? ''}
 				required
 			/>
 		</div>
