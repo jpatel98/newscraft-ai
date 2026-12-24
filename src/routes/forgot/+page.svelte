@@ -33,7 +33,7 @@
 					type="email"
 					name="email"
 					autocomplete="username"
-					value={form?.email ?? ''}
+					defaultValue={form?.email ?? ''}
 					required
 				/>
 			</div>

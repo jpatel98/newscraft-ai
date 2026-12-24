@@ -168,6 +168,18 @@ class LedgerPromptTests(unittest.TestCase):
         self.assertIn("keep their status and qualifier", prompt)
         self.assertEqual(_thread_listing({3: {"url": "https://www.cp24.com/a", "title": "CP24"}}), _thread_listing({3: {"url": "https://www.cp24.com/a", "title": "CP24"}}, ledger=()))
 
+    def test_newest_dated_source_is_computed_for_follow_ups(self):
+        sources = {1: {"url": "https://www.cp24.com/a", "title": "CP24", "publicationDate": "2026-10-07T09:00:00Z"},
+                   2: {"url": "https://www.cbc.ca/b", "title": "CBC", "publicationDate": None},
+                   3: {"url": "https://example.com/c", "title": "Event page", "publicationDate": "2999-01-01"},
+                   4: {"url": "attachment:x", "title": "Notes", "sourceType": "user_document", "publicationDate": "2026-10-20"}}
+        ledger = _ledger_context(context_messages(("Story ledger", json.dumps({"claims": [
+            {"id": "c1", "claim": "Chow story published", "status": "reported", "citations": [2], "date": "2026-10-12"},
+            {"id": "c2", "claim": "Misdated by the model", "status": "reported", "citations": [1], "date": "2026-10-15"}]}))))
+        self.assertTrue(_thread_listing(sources, ledger=ledger).startswith("Newest dated source earlier in this conversation: 2026-10-12 [2]."))
+        self.assertTrue(_thread_listing(sources).startswith("Newest dated source earlier in this conversation: 2026-10-07 [1]."))
+        self.assertNotIn("Newest dated source", _thread_listing({2: sources[2]}))
+
     def test_ledger_folded_into_the_conversation_context_lists_the_same(self):
         ledger = {"claims": [{"id": "c1", "claim": "Third soldier taken", "status": "confirmed", "attributed_to": "DND", "citations": [3],
                               "date": "2026-10-08", "needs_check": False, "updated_at": "2026-10-08T12:00:00Z"}]}

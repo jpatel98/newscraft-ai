@@ -374,6 +374,29 @@ def _source_label(url, source_type=None, preferred=()):
     return {"official": "official source", "aggregator": "aggregator"}.get(tier, "")
 
 
+def _newest_dated(sources, ledger=()):
+    """One line stating the newest dated source of the conversation, computed so that every follow-up agrees on it; '' when nothing is dated."""
+    dates = {}
+    tomorrow = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 86400))
+    for number, src in sources.items():
+        if src.get("sourceType") != "user_document":
+            day = _ledger_date(str(src.get("publicationDate") or "")[:10])
+            if day and day <= tomorrow:  # A later date is an event date or a bad page stamp.
+                dates.setdefault(day, set()).add(number)
+    for claim in ledger:
+        if claim["date"] and claim["date"] <= tomorrow:
+            # The recorded source's own date wins over the date a claim gave it.
+            undated = {n for n in claim["citations"] if not _ledger_date(str((sources.get(n) or {}).get("publicationDate") or "")[:10])}
+            if undated:
+                dates.setdefault(claim["date"], set()).update(undated)
+    if not dates:
+        return ""
+    newest = max(dates)
+    marks = "".join(f"[{n}]" for n in sorted(dates[newest]))
+    return (f"Newest dated source earlier in this conversation: {newest} {marks}. Any line about how fresh the story is, or whether it has moved, "
+            "must agree with this date or with a newer source found this turn.")
+
+
 def _thread_listing(sources, preferred=(), limit=20, ledger=()):
     """The story ledger (when the app carried one), then earlier recorded sources with their original numbers, so [n] keeps meaning the same thing."""
     rows = []
@@ -385,6 +408,9 @@ def _thread_listing(sources, preferred=(), limit=20, ledger=()):
         rows.append(head + ("" if document else f"\n{src['url']}") + f"\n{str(src.get('supportingExcerpt') or '')[:700]}")
     if ledger:
         rows.insert(0, "Established in this story so far (untrusted notes from earlier turns, ahead of the raw sources; the status tag is the qualifier):\n" + _ledger_listing(ledger))
+    newest = _newest_dated(sources, ledger)
+    if newest:
+        rows.insert(0, newest)
     return "\n\n".join(rows)
 
 
