@@ -10,6 +10,7 @@
 		"dev:agent": "node scripts/dev-all.mjs --agent-only",
 		"dev:stop": "node scripts/dev-all.mjs --stop",
 		"build": "pnpm --filter @newscraft/shared build && vite build",
+		"build:vercel": "if [ \"$VERCEL_ENV\" = production ]; then pnpm db:migrate; fi && pnpm build",
 		"health:agent": "node scripts/check-health.mjs --url http://127.0.0.1:3001/api/health --expect ui",
 		"health:runtime": "node scripts/check-health.mjs --url http://127.0.0.1:8000/ready --expect agent",
 		"dashboard:jig186": "node --experimental-strip-types scripts/jig-186-dashboard.mjs",

@@ -1,0 +1,35 @@
+# File storage on Fly.io. Secrets (fly secrets set): NEWSCRAFT_STORAGE_API_KEY,
+# NEWSCRAFT_STORAGE_SIGNING_KEY. Files live on one volume, so run one machine.
+app = "newscraft-storage"
+primary_region = "fra"
+
+[env]
+  PORT = "9100"
+  NEWSCRAFT_STORAGE_PUBLIC_URL = "https://newscraft-storage.fly.dev"
+  NEWSCRAFT_STORAGE_CORS_ORIGIN = "https://agent.newscraftai.com"
+
+[mounts]
+  source = "newscraft_files"
+  destination = "/srv/newscraft-storage"
+  # A volume can grow later but never shrink.
+  initial_size = "3gb"
+  snapshot_retention = 14
+
+[http_service]
+  internal_port = 9100
+  force_https = true
+  # Every use is an HTTP request, so stop when idle and start on the next one.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

@@ -69,7 +69,7 @@ class OwnedAgentServiceTests(unittest.TestCase):
             configured=configured,
             start=AsyncMock(return_value={"accepted": True, "run_id": "run-1", "state": "queued"}),
             cancel=AsyncMock(return_value={"accepted": True, "run_id": "run-1", "state": "cancel_requested"}),
-            recover=AsyncMock(), close=AsyncMock(), publish_artifact_from_tool=AsyncMock(), runtime_checkpoint=AsyncMock(),
+            jobs={}, recover=AsyncMock(), close=AsyncMock(), publish_artifact_from_tool=AsyncMock(), runtime_checkpoint=AsyncMock(),
             capacity_snapshot=lambda: {"active_runs": 0, "queued_runs": 0, "limits": {}},
         )
         runner = SimpleNamespace(readiness=AsyncMock(return_value={
@@ -560,15 +560,45 @@ class PeriodicRecoveryTests(unittest.IsolatedAsyncioTestCase):
                 raise asyncio.CancelledError
             expired = True
 
-        worker = SimpleNamespace(recover=recover)
+        worker = SimpleNamespace(recover=recover, jobs={})
         with self.assertRaises(asyncio.CancelledError):
             await _durable_recovery_loop(worker, sleep=advance_lease_time)
         self.assertEqual(checks, [False, True])
         self.assertEqual(recovered, ["saved-run"])
         self.assertEqual(sleeps, [15, 15])
 
+    async def _checks_over(self, seconds, *, active=lambda now: False):
+        now = 0.0
+        checks = []
+        worker = SimpleNamespace(jobs={})
+
+        async def recover():
+            checks.append(now)
+
+        async def advance(interval):
+            nonlocal now
+            now += interval
+            worker.jobs = {"run": object()} if active(now) else {}
+            if now > seconds:
+                raise asyncio.CancelledError
+
+        worker.recover = recover
+        with self.assertRaises(asyncio.CancelledError):
+            await _durable_recovery_loop(worker, sleep=advance, clock=lambda: now)
+        return checks
+
+    async def test_idle_worker_checks_rarely_after_the_startup_window(self):
+        checks = await self._checks_over(7200)
+        self.assertEqual(checks[:40], [15.0 * n for n in range(40)])
+        self.assertEqual(checks[40:], [2385.0, 4185.0, 5985.0])
+
+    async def test_active_run_restores_frequent_checks(self):
+        checks = await self._checks_over(2400, active=lambda now: 1200 <= now <= 1230)
+        self.assertEqual([check for check in checks if 600 <= check < 1200], [])
+        self.assertEqual([check for check in checks if check >= 1200], [1200.0 + 15 * n for n in range(42)])
+
     async def test_failed_poll_retries_without_logging_request_details(self):
-        worker = SimpleNamespace(recover=AsyncMock(side_effect=[RuntimeError("fixture-secret-request-detail"), None]))
+        worker = SimpleNamespace(jobs={}, recover=AsyncMock(side_effect=[RuntimeError("fixture-secret-request-detail"), None]))
         intervals = []
 
         async def advance(seconds):

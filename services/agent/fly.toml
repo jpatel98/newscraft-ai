@@ -1,0 +1,41 @@
+# Always-on research worker on Fly.io. Run one machine: run limits and the
+# recovery loop are per process. Secrets (fly secrets set):
+# NEWSCRAFT_AGENT_SESSION_TOKEN, NEWSCRAFT_AGENT_RUN_API_TOKEN, DEEPSEEK_API_KEY,
+# EXA_API_KEY.
+app = "newscraft-agent"
+primary_region = "fra"
+kill_signal = "SIGTERM"
+kill_timeout = "30s"
+
+[env]
+  NEWSCRAFT_AGENT_PUBLIC_HOST = "newscraft-agent.fly.dev"
+  NEWSCRAFT_AGENT_RUN_API_URL = "https://agent.newscraftai.com/api/internal/agent/runs"
+  NEWSCRAFT_AGENT_MODEL_PROVIDER = "deepseek"
+  # Worst-case prices in USD, used to cap what one answer can spend: per million
+  # input tokens, per million output tokens, and per search call.
+  NEWSCRAFT_AGENT_INPUT_PRICE_CEILING = "0.30"
+  NEWSCRAFT_AGENT_OUTPUT_PRICE_CEILING = "1.20"
+  NEWSCRAFT_AGENT_SEARCH_CALL_PRICE_CEILING = "0.02"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  # Runs continue after the start request returns, so the proxy sees no traffic
+  # during them. Never let it stop this machine.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/ready"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+    [http_service.checks.headers]
+      # The worker rejects requests whose Host is not one it expects.
+      Host = "localhost"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
