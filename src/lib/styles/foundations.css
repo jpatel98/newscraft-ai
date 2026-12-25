@@ -108,7 +108,7 @@
      ============================================================ */
   --font-display: 'Inter Tight', 'Inter', system-ui, sans-serif;
   --font-body:    'Inter', system-ui, sans-serif;
-  --font-serif:   'Source Serif 4', Georgia, 'Times New Roman', serif;   /* answer reading text (redesign 2026-12) */
+  --font-serif:   var(--font-body);   /* serif dropped 2026-12-25; kept as an alias so old rules resolve */
   --font-mono:    'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
   /* Sizes (rem-based, 16px root). */
@@ -175,18 +175,27 @@
   --dur-base:  200ms;
   --dur-slow:  320ms;
   --dur-instant: 80ms;
-  /* Front-page redesign (2026-12): ink rules and print-offset shadows */
-  --rule-ink: 2px solid var(--ink-900);
-  --rule-ink-thin: 1px solid var(--ink-900);
-  --shadow-print: 4px 4px 0 0 var(--ink-900);
-  --shadow-print-sm: 2px 2px 0 0 var(--ink-900);
-  --shadow-print-hover: 6px 6px 0 0 var(--ink-900);
-  --bg-rail: var(--ink-900);
-  --bg-rail-raised: var(--ink-800);
-  --fg-rail-1: var(--ink-25);
-  --fg-rail-2: var(--ink-300);
-  --fg-rail-3: var(--ink-400);
-  --border-rail: var(--ink-700);
+  /* Workspace redesign (2026-12-25, replaces the blocky front-page pass):
+     soft borders, soft elevation, rounded corners, deep navy rail. */
+  --rule-ink: 1px solid var(--border-default);
+  --rule-ink-thin: 1px solid var(--border-soft);
+  --shadow-print: 0 1px 2px rgba(14, 14, 13, 0.06), 0 4px 12px -4px rgba(14, 14, 13, 0.10);
+  --shadow-print-sm: 0 1px 2px rgba(14, 14, 13, 0.06);
+  --shadow-print-hover: 0 2px 4px rgba(14, 14, 13, 0.06), 0 10px 24px -8px rgba(14, 14, 13, 0.16);
+  --shadow-pop: 0 0 0 1px rgba(14, 14, 13, 0.08), 0 8px 24px -6px rgba(14, 14, 13, 0.18);
+  --radius-sm: 6px;    /* buttons, inputs, chips */
+  --radius-md: 8px;    /* cards, menus, message hover */
+  --radius-lg: 12px;   /* composer, dialogs, panes on phone sheets */
+  --rail-900: #121A2B;  /* deep newsroom navy */
+  --rail-800: #1B2538;
+  --rail-700: #26324A;
+  --bg-rail: var(--rail-900);
+  --bg-rail-raised: var(--rail-800);
+  --bg-rail-active: var(--cobalt-500);
+  --fg-rail-1: #F4F6FA;
+  --fg-rail-2: #B9C2D3;
+  --fg-rail-3: #8A95AB;
+  --border-rail: var(--rail-700);
   --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);   /* small overshoot: pops, toggles */
   --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);   /* panels, sheets, page enter */
 
