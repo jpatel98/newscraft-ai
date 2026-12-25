@@ -834,8 +834,8 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
-		padding: 6px max(24px, calc((100% - 880px) / 2 + 24px));
-		border-top: 1px solid var(--border-soft);
+		padding: 4px max(24px, calc((100% - 880px) / 2 + 24px)) 0;
+		border-top: 0;
 		background: var(--bg-surface);
 		animation: nc-fade-in var(--dur-base) var(--ease-out) both;
 	}

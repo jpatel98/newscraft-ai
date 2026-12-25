@@ -1776,6 +1776,7 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 <svelte:window bind:innerWidth={viewportWidth} onclick={onWindowClick} onkeydown={onWindowKeydown} />
 
 <div class="conversation-workspace">
+	<div class="conversation-main">
 	{#key data.conversation.id}
 		<Thread
 			{messages}
@@ -1805,6 +1806,35 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 			onOpenArtifact={openArtifact}
 		/>
 	{/key}
+	<div class="composer-zone">
+		<div class="composer-zone__inner">
+			{#if isPhone && !storyOpen && storyClaims.length > 0}
+				<button
+					type="button"
+					class="story-peek"
+					data-testid="story-peek"
+					onclick={toggleStory}
+				>
+					<span class="story-peek__label">Story ledger</span>
+					<span class="story-peek__count" class:story-peek__count--open={storyOpenChecks > 0}>
+						{storyOpenChecks > 0
+							? `${storyOpenChecks} to check`
+							: `${storyClaims.length} fact${storyClaims.length === 1 ? '' : 's'}, all checked`}
+					</span>
+					<ChevronUp size="16" strokeWidth={1.8} aria-hidden="true" />
+				</button>
+			{/if}
+			<Composer
+				onSend={handleSend}
+				draftKey={data.conversation.id}
+				{documentsEnabled}
+				bind:documentAttachments
+				onDocumentUpload={handleDocumentUpload}
+				onDocumentRemove={handleDocumentRemove}
+			/>
+		</div>
+	</div>
+	</div>
 	{#if activeCanvasArtifact}
 		<ArtifactCanvasLoader
 			artifact={activeCanvasArtifact}
@@ -1965,35 +1995,6 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		</div>
 	</div>
 {/if}
-
-<div class="composer-zone">
-	<div class="composer-zone__inner">
-		{#if isPhone && !storyOpen && storyClaims.length > 0}
-			<button
-				type="button"
-				class="story-peek"
-				data-testid="story-peek"
-				onclick={toggleStory}
-			>
-				<span class="story-peek__label">Story ledger</span>
-				<span class="story-peek__count" class:story-peek__count--open={storyOpenChecks > 0}>
-					{storyOpenChecks > 0
-						? `${storyOpenChecks} to check`
-						: `${storyClaims.length} fact${storyClaims.length === 1 ? '' : 's'}, all checked`}
-				</span>
-				<ChevronUp size="16" strokeWidth={1.8} aria-hidden="true" />
-			</button>
-		{/if}
-		<Composer
-			onSend={handleSend}
-			draftKey={data.conversation.id}
-			{documentsEnabled}
-			bind:documentAttachments
-			onDocumentUpload={handleDocumentUpload}
-			onDocumentRemove={handleDocumentRemove}
-		/>
-	</div>
-</div>
 
 <style>
 	/* One row on every width: title and topic truncate, actions stay right. */
@@ -2288,6 +2289,15 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 		min-height: 0;
 		min-width: 0;
 		display: flex;
+	}
+	/* Thread and composer share one column, so a side pane (Story ledger,
+	 * artifacts) runs the full height beside them, like a Slack thread pane. */
+	.conversation-main {
+		flex: 1 1 auto;
+		min-width: 0;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
 	}
 	/* Side mode (viewport >= 1100px): the pane takes the space the thread does
 	 * not need, capped at 520px. The thread keeps its own min-width. */
