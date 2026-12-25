@@ -169,13 +169,14 @@
 		min-height: 28px;
 		padding: 0 6px 0 2px;
 		margin-left: -2px;
-		border-radius: 0;
+		padding-inline: 6px 8px;
+		border-radius: var(--radius-sm, 6px);
 		list-style: none;
-		font-family: var(--font-mono);
-		font-size: 10.5px;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
+		font-family: var(--font-body);
+		font-size: 12.5px;
+		font-weight: 500;
+		text-transform: none;
+		letter-spacing: 0;
 		cursor: pointer;
 		user-select: none;
 		-webkit-tap-highlight-color: transparent;
@@ -213,9 +214,9 @@
 		position: absolute;
 		left: 0;
 		top: 9px;
-		width: 5px;
-		height: 5px;
-		border-radius: 0;
+		width: 6px;
+		height: 6px;
+		border-radius: 999px;
 		background: var(--cobalt-500);
 		animation: nc-pulse-dot 1.4s var(--ease-std) infinite;
 	}
@@ -309,16 +310,16 @@
 	}
 
 	.tool-activity__btn {
-		font-family: var(--font-mono);
-		font-size: 10px;
+		font-family: var(--font-body);
+		font-size: 12.5px;
 		font-weight: 600;
-		text-transform: uppercase;
+		text-transform: none;
 		letter-spacing: 0;
-		padding: 2px 8px;
-		background: transparent;
-		border: var(--rule-ink-thin);
+		padding: 0 10px;
+		background: var(--bg-surface);
+		border: 1px solid var(--border-default);
 		color: var(--fg-1);
-		border-radius: 0;
+		border-radius: var(--radius-sm, 6px);
 		cursor: pointer;
 		min-height: 28px;
 		transition:
@@ -330,13 +331,13 @@
 
 	@media (hover: hover) {
 		.tool-activity__btn:hover {
-			border-color: var(--ink-900);
-			background: var(--bg-surface);
+			border-color: var(--border-strong);
+			background: var(--bg-raised);
 		}
 		.tool-activity__btn--primary:hover {
-			background: var(--accent);
-			border-color: var(--accent);
-			color: var(--ink-0);
+			background: var(--accent-hover);
+			border-color: var(--accent-hover);
+			color: var(--fg-on-accent, #fff);
 		}
 	}
 
@@ -350,15 +351,16 @@
 	}
 
 	.tool-activity__btn--primary {
-		background: var(--ink-900);
-		color: var(--ink-0);
-		border-color: var(--ink-900);
+		background: var(--accent);
+		color: var(--fg-on-accent, #fff);
+		border-color: var(--accent);
 	}
 
 	@media (max-width: 760px) {
 		.tool-activity__btn {
 			min-height: 44px;
 			padding: 0 14px;
+			border-radius: 10px;
 		}
 		.tool-activity__results summary {
 			min-height: 44px;

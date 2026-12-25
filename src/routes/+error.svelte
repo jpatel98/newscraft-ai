@@ -32,46 +32,49 @@
 </section>
 
 <style>
-	/* Sits inside the app pane, so the top padding keeps the heading clear of
+	/* Sits inside the app pane, so the top padding keeps the card clear of
 	 * the floating command bar in the top-left corner. */
 	.error-page {
-		width: min(100%, 720px);
+		width: min(100%, 520px);
 		margin: 0 auto;
-		padding: 18vh 24px 72px;
+		padding: 16vh 24px 72px;
 		overflow-y: auto;
+		text-align: center;
+		display: grid;
+		justify-items: center;
 	}
 	.error-page__eyebrow {
-		border-top: 3px solid var(--ink-900);
-		padding-top: 12px;
-		font-family: var(--font-mono);
-		font-size: 11px;
-		font-weight: var(--fw-bold);
-		color: var(--flag-500, var(--accent));
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
+		display: inline-flex;
+		align-items: center;
+		padding: 3px 10px;
+		border-radius: var(--radius-pill);
+		background: var(--bg-raised);
+		border: 1px solid var(--border-soft);
+		font-size: 12px;
+		font-weight: var(--fw-medium);
+		color: var(--fg-2);
 	}
 	.error-page__title {
 		font-family: var(--font-display);
-		font-size: 56px;
-		line-height: 1;
-		font-weight: var(--fw-black);
-		letter-spacing: -0.02em;
+		font-size: 28px;
+		line-height: 1.2;
+		font-weight: var(--fw-semibold);
+		letter-spacing: -0.015em;
 		text-wrap: balance;
-		margin: 10px 0 0;
+		margin: 16px 0 0;
 		color: var(--fg-1);
 	}
 	.error-page__detail {
-		margin: 16px 0 0;
-		padding-top: 14px;
-		border-top: 1px solid var(--border-soft);
-		max-width: 52ch;
+		margin: 8px 0 0;
+		max-width: 44ch;
 		color: var(--fg-2);
-		font-size: 16px;
-		line-height: 1.5;
+		font-size: 15px;
+		line-height: 1.55;
 	}
 	.error-page__actions {
 		display: flex;
 		flex-wrap: wrap;
+		justify-content: center;
 		gap: 8px;
 		margin-top: 24px;
 	}
@@ -88,11 +91,12 @@
 		animation-delay: 120ms;
 	}
 	.error-page__actions .btn {
-		min-height: 44px;
+		min-height: 40px;
+		border-radius: var(--radius-sm);
 		-webkit-tap-highlight-color: transparent;
 	}
 	.error-page__actions .btn:active:not(:disabled) {
-		transform: translateY(1px) scale(0.99);
+		transform: scale(0.98);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.error-page > * {
@@ -100,21 +104,19 @@
 		}
 	}
 	@media (max-width: 760px) {
-		.error-page__actions {
-			flex-direction: column;
-		}
-		.error-page__actions .btn {
-			width: 100%;
-		}
 		.error-page {
 			padding: calc(env(safe-area-inset-top, 0px) + 96px) 16px 56px;
 		}
-		.error-page__title {
-			font-size: 36px;
-			line-height: 1.02;
+		.error-page__actions {
+			flex-direction: column;
+			width: 100%;
 		}
 		.error-page__actions .btn {
+			width: 100%;
 			min-height: 44px;
+		}
+		.error-page__title {
+			font-size: 22px;
 		}
 	}
 </style>

@@ -272,17 +272,18 @@
 		align-items: center;
 		justify-content: center;
 		min-width: 20px;
-		height: 19px;
+		height: 18px;
 		margin: 0 1px;
-		padding: 0 3px;
-		vertical-align: 0.16em;
-		border: 1px solid var(--cobalt-500);
-		border-radius: 0;
+		padding: 0 5px;
+		vertical-align: 0.14em;
+		border: 1px solid transparent;
+		border-radius: 6px;
 		background: var(--cobalt-50);
 		color: var(--cobalt-700);
-		font-family: var(--font-mono);
-		font-size: 10px;
-		font-weight: 800;
+		font-family: var(--font-body);
+		font-size: 11px;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
 		line-height: 1;
 		letter-spacing: 0;
 		cursor: pointer;
@@ -295,16 +296,16 @@
 
 	@media (hover: hover) {
 		:global(.md .md-citation:hover) {
-			border-color: var(--cobalt-500);
-			background: var(--cobalt-500);
-			color: var(--ink-0);
+			border-color: var(--cobalt-200);
+			background: var(--cobalt-100);
+			color: var(--cobalt-800, var(--cobalt-700));
 		}
 	}
 
 	:global(.md .md-citation:active) {
 		transform: scale(0.94);
-		background: var(--cobalt-600);
-		color: var(--ink-0);
+		background: var(--cobalt-200);
+		color: var(--cobalt-800, var(--cobalt-700));
 	}
 
 	:global(.md .md-citation:focus-visible) {

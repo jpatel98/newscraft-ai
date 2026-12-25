@@ -7,6 +7,7 @@
 	import Copy from 'lucide-svelte/icons/copy';
 	import Download from 'lucide-svelte/icons/download';
 	import RotateCcw from 'lucide-svelte/icons/rotate-ccw';
+	import UserRound from 'lucide-svelte/icons/user-round';
 	import AnswerActions from './AnswerActions.svelte';
 	import EvidencePreview from './EvidencePreview.svelte';
 	import Markdown from './Markdown.svelte';
@@ -33,6 +34,7 @@
 		messages: ChatMessage[];
 		conversationId?: string | null;
 		userInitials?: string;
+		userName?: string;
 		onRegenerate?: () => void;
 		onResume?: (messageId: string) => void;
 		onDiscard?: (messageId: string) => void;
@@ -59,7 +61,8 @@
 	let {
 		messages,
 		conversationId = null,
-		userInitials = 'YOU',
+		userInitials = '',
+		userName = 'You',
 		onRegenerate,
 		onResume,
 		onDiscard,
@@ -461,7 +464,13 @@
 							<img class="msg__avatar-img" src="/brand/newscraft-agent-avatar.png" alt="" />
 						</div>
 					{:else if m.role === 'user'}
-						<div class="msg__avatar msg__avatar--user" aria-hidden="true">{userInitials}</div>
+						<div class="msg__avatar msg__avatar--user" aria-hidden="true">
+							{#if userInitials}
+								{userInitials}
+							{:else}
+								<UserRound size="18" strokeWidth={1.8} />
+							{/if}
+						</div>
 					{:else}
 						<div class="msg__avatar msg__avatar--user" aria-hidden="true">
 							{m.role[0].toUpperCase()}
@@ -470,7 +479,10 @@
 					<div>
 						<div class="msg__head">
 							{#if m.role === 'assistant'}
-								<span class="msg__app-tag">NewsCraft AI</span>
+								<span class="msg__name">NewsCraft</span>
+								<span class="msg__app-tag">AI</span>
+							{:else if m.role === 'user'}
+								<span class="msg__name">{userName}</span>
 							{/if}
 							<span class="msg__time">{timeOf(m)}</span>
 						</div>
@@ -760,17 +772,16 @@
 		align-items: center;
 		justify-content: center;
 		gap: 10px;
-		min-height: 38px;
+		min-height: 40px;
 		margin: 8px auto;
-		padding: 6px 12px;
-		border: 1px solid var(--border-default);
-		border-radius: 0;
-		background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+		padding: 6px 8px 6px 14px;
+		border: 1px solid var(--border-soft);
+		border-radius: var(--radius-md);
+		background: var(--bg-surface);
+		box-shadow: var(--shadow-1);
 		color: var(--fg-2);
-		font-family: var(--font-mono);
-		font-size: 10.5px;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
+		font-family: var(--font-body);
+		font-size: 13px;
 		text-align: center;
 	}
 	.history-control--error {
@@ -779,12 +790,12 @@
 	.history-control__button {
 		min-height: 28px;
 		padding: 0 10px;
-		border: var(--rule-ink-thin);
-		border-radius: 0;
+		border: 1px solid var(--border-default);
+		border-radius: var(--radius-sm);
 		background: var(--bg-surface);
 		color: var(--fg-1);
 		font: inherit;
-		font-weight: 700;
+		font-weight: 600;
 		cursor: pointer;
 		transition:
 			background var(--dur-fast) var(--ease-std),
@@ -793,9 +804,8 @@
 	}
 	@media (hover: hover) {
 		.history-control__button:hover:not(:disabled) {
-			background: var(--ink-900);
-			border-color: var(--ink-900);
-			color: var(--ink-0);
+			background: var(--bg-raised);
+			border-color: var(--border-strong);
 		}
 	}
 	.history-control__button:active:not(:disabled) {
@@ -824,9 +834,9 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
-		padding: 7px max(24px, calc((100% - 880px) / 2 + 24px));
-		border-top: 1px solid var(--border-strong);
-		background: color-mix(in srgb, var(--bg-page) 96%, transparent);
+		padding: 6px max(24px, calc((100% - 880px) / 2 + 24px));
+		border-top: 1px solid var(--border-soft);
+		background: var(--bg-surface);
 		animation: nc-fade-in var(--dur-base) var(--ease-out) both;
 	}
 	.answer-utility__trust,
@@ -836,12 +846,11 @@
 		gap: 5px;
 	}
 	.answer-utility__trust {
-		font-family: var(--font-mono);
-		font-size: 10.5px;
-		font-weight: 600;
-		color: var(--fg-2);
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
+		font-family: var(--font-body);
+		font-size: 12.5px;
+		font-weight: 500;
+		color: var(--fg-3);
+		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
 	.answer-utility :global(.msg__action),
@@ -859,17 +868,15 @@
 		align-items: center;
 		gap: 7px;
 		min-height: 34px;
-		border: var(--rule-ink-thin);
-		border-radius: 0;
-		background: var(--ink-900);
-		color: var(--ink-0);
-		box-shadow: var(--shadow-2);
-		padding: 0 12px;
-		font-family: var(--font-mono);
-		font-size: 11px;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
+		border: 1px solid transparent;
+		border-radius: var(--radius-pill);
+		background: var(--accent);
+		color: var(--fg-on-accent, #fff);
+		box-shadow: var(--shadow-pop);
+		padding: 0 14px;
+		font-family: var(--font-body);
+		font-size: 13px;
+		font-weight: 600;
 		cursor: pointer;
 		transition:
 			background var(--dur-fast) var(--ease-std),
@@ -878,8 +885,7 @@
 	}
 	@media (hover: hover) {
 		.thread__jump:hover {
-			background: var(--accent);
-			border-color: var(--accent);
+			background: var(--accent-hover);
 			box-shadow: var(--shadow-3);
 		}
 	}
@@ -912,8 +918,8 @@
 		width: auto;
 		height: auto;
 		display: block;
-		border: var(--rule-ink-thin);
-		border-radius: 0;
+		border: 1px solid var(--border-soft);
+		border-radius: var(--radius-md);
 		cursor: zoom-in;
 		background: var(--bg-raised);
 	}

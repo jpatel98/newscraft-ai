@@ -193,7 +193,7 @@
 <style>
  /* Motion and feedback only; layout and colour live in projects.css. */
  .finding-card { animation: nc-rise var(--dur-base) var(--ease-out) both; transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
- @media (hover: hover) { .finding-card:not(.finding-dismissed):hover { border-color: var(--ink-900); box-shadow: var(--shadow-print-sm); } }
+ @media (hover: hover) { .finding-card:not(.finding-dismissed):hover { border-color: var(--border-default); box-shadow: var(--shadow-print-sm); } }
  .finding-card--busy { opacity: 0.7; }
  .finding-actions button, .finding-form button, .evidence-toolbar button, .evidence-link { transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-instant) var(--ease-out), color var(--dur-fast) var(--ease-out); }
  .finding-actions button:active:not(:disabled), .finding-form button:active:not(:disabled), .evidence-toolbar button:active:not(:disabled), .evidence-link:active { transform: scale(0.97); }

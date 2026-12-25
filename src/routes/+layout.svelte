@@ -9,8 +9,7 @@
 	import { cubicOut } from 'svelte/easing';
 	import PanelLeft from 'lucide-svelte/icons/panel-left';
 	import SquarePen from 'lucide-svelte/icons/square-pen';
-	import Sparkles from 'lucide-svelte/icons/sparkles';
-	import Settings from 'lucide-svelte/icons/settings';
+		import Settings from 'lucide-svelte/icons/settings';
 	import MessageSquare from 'lucide-svelte/icons/message-square';
 	import MoreHorizontal from 'lucide-svelte/icons/more-horizontal';
 	import Pin from 'lucide-svelte/icons/pin';
@@ -894,48 +893,31 @@
 			ontouchcancel={onDrawerTouchEnd}
 		>
 			<div class="drawer__head">
+				<a class="drawer__brand" href="/" aria-label="NewsCraft home" onclick={onSelectThread}>
+					<img class="drawer__brand__mark" src="/brand/logo-mark.svg" alt="" width="24" height="24" />
+					<span class="drawer__brand__name">NewsCraft</span>
+				</a>
+				<a
+					class="drawer__head__btn drawer__head__btn--new"
+					href="/"
+					aria-label="New chat"
+					title="New chat (Cmd+Shift+O)"
+					onclick={onSelectThread}
+				>
+					<SquarePen size="16" strokeWidth={1.8} />
+				</a>
 				<button
 					type="button"
 					class="drawer__head__btn"
 					aria-label="Close sidebar"
 					onclick={closeDrawer}
 				>
-					<PanelLeft size="15" strokeWidth={1.7} />
+					<PanelLeft size="16" strokeWidth={1.7} />
 				</button>
-				<a class="drawer__brand" href="/" aria-label="NewsCraft home" onclick={onSelectThread}>
-					NewsCraft
-				</a>
-				<span class="drawer__head__btn drawer__head__btn--static" aria-hidden="true">
-					<Sparkles size="15" strokeWidth={1.7} />
-				</span>
 			</div>
 
-			<div class="drawer__quick-actions">
-				<a
-					class="sidebar__primary-action sidebar__primary-action--chat"
-					href="/"
-					aria-label="New chat"
-					title="New chat (Cmd+Shift+O)"
-					onclick={onSelectThread}
-				>
-					<SquarePen size="14" strokeWidth={1.8} />
-					<span>New chat</span>
-				</a>
-				<a
-					class="sidebar__primary-action sidebar__primary-action--channel {page.url.pathname.startsWith('/transcriptions')
-						? 'sidebar__primary-action--current'
-						: ''}"
-					href="/transcriptions"
-					aria-current={page.url.pathname.startsWith('/transcriptions') ? 'page' : undefined}
-					onclick={onSelectThread}
-				>
-					<AudioLines size="14" strokeWidth={1.8} />
-					<span>Transcriptions</span>
-				</a>
-				</div>
-
 			<div class="sidebar__search">
-				<Search class="sidebar__search__glyph" size="13" strokeWidth={1.6} />
+				<Search class="sidebar__search__glyph" size="14" strokeWidth={1.8} />
 				<input
 					bind:this={searchInput}
 					bind:value={searchQ}
@@ -956,6 +938,20 @@
 						: undefined}
 				/>
 			</div>
+
+			<nav class="drawer__quick-actions" aria-label="Workspace">
+				<a
+					class="sidebar__primary-action sidebar__primary-action--channel {page.url.pathname.startsWith('/transcriptions')
+						? 'sidebar__primary-action--current'
+						: ''}"
+					href="/transcriptions"
+					aria-current={page.url.pathname.startsWith('/transcriptions') ? 'page' : undefined}
+					onclick={onSelectThread}
+				>
+					<AudioLines size="15" strokeWidth={1.8} />
+					<span>Transcriptions</span>
+				</a>
+			</nav>
 
 			<div class="drawer__divider" aria-hidden="true"></div>
 
@@ -1126,7 +1122,7 @@
 						</div>
 					{/if}
 
-					{#each [['PINNED', groups.pinned], ['TODAY', groups.today], ['YESTERDAY', groups.yesterday], ['LAST 7 DAYS', groups.last7], ['EARLIER', groups.earlier]] as const as [label, items] (label)}
+					{#each [['Pinned', groups.pinned], ['Today', groups.today], ['Yesterday', groups.yesterday], ['Last 7 days', groups.last7], ['Earlier', groups.earlier]] as const as [label, items] (label)}
 						{#if items.length > 0}
 							<div class="sidebar__subsection">{label}</div>
 							{#each items as c (c.id)}

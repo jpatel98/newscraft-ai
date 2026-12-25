@@ -67,22 +67,20 @@
 		display: flex;
 		align-items: baseline;
 		gap: 10px;
-		margin-top: 12px;
-		padding-top: 10px;
-		border-top: var(--rule-ink-thin);
+		margin-top: 10px;
 		max-width: 100%;
-		font-family: var(--font-mono);
-		font-size: 11px;
+		font-family: var(--font-body);
+		font-size: 12.5px;
 		color: var(--fg-2);
 	}
 
 	.source-row__label {
 		flex: none;
-		color: var(--fg-1);
-		font-size: 10.5px;
-		font-weight: 800;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
+		color: var(--fg-3);
+		font-size: 12.5px;
+		font-weight: 600;
+		text-transform: none;
+		letter-spacing: 0;
 	}
 
 	.source-row__list {
@@ -101,14 +99,18 @@
 		max-width: 100%;
 		align-items: baseline;
 		gap: 6px;
-		padding: 2px 7px;
-		border: 1px solid var(--border-strong);
-		background: var(--bg-surface);
-		transition: border-color var(--dur-fast) var(--ease-std);
+		padding: 2px 8px;
+		border: 1px solid transparent;
+		border-radius: 6px;
+		background: var(--cobalt-50);
+		transition:
+			border-color var(--dur-fast) var(--ease-std),
+			background var(--dur-fast) var(--ease-std);
 	}
 	@media (hover: hover) {
 		.source-row__item:hover {
-			border-color: var(--ink-900);
+			border-color: var(--cobalt-200);
+			background: var(--cobalt-100);
 		}
 	}
 
@@ -116,7 +118,7 @@
 		min-width: 0;
 		border-bottom: 0;
 		color: var(--cobalt-700);
-		font-weight: 700;
+		font-weight: 600;
 		text-decoration: none;
 		text-decoration-color: color-mix(in srgb, var(--cobalt-700) 35%, transparent);
 		text-underline-offset: 2px;
@@ -149,19 +151,19 @@
 	.source-row__archive-link {
 		border-bottom: 0;
 		color: var(--fg-3);
-		font-size: 10px;
+		font-size: 12px;
 		text-decoration: underline;
 		text-underline-offset: 2px;
 	}
 
 	.source-row__more {
 		padding: 2px 8px;
-		border: var(--rule-ink-thin);
-		border-radius: 0;
+		border: 1px solid var(--border-default);
+		border-radius: 6px;
 		background: var(--bg-surface);
-		color: var(--fg-1);
+		color: var(--fg-2);
 		font: inherit;
-		font-weight: 700;
+		font-weight: 600;
 		line-height: 1.6;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
@@ -174,9 +176,9 @@
 
 	@media (hover: hover) {
 		.source-row__more:hover {
-			color: var(--ink-0);
-			background: var(--ink-900);
-			border-color: var(--ink-900);
+			color: var(--fg-1);
+			background: var(--bg-raised);
+			border-color: var(--border-strong);
 		}
 	}
 
