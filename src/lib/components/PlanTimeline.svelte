@@ -175,27 +175,21 @@
 		margin-top: 6px;
 		margin-bottom: 4px;
 		border: 1px solid var(--border-soft);
-		border-left: 3px solid var(--cobalt-500);
 		background: var(--bg-surface);
-		border-radius: var(--radius-1);
-		font-family: var(--font-mono);
-		font-size: 11px;
+		border-radius: var(--radius-md, 8px);
+		font-family: var(--font-body);
+		font-size: 12.5px;
 		color: var(--fg-2);
-		text-transform: uppercase;
+		text-transform: none;
 		letter-spacing: 0;
 		max-width: 100%;
 		min-width: 0;
 		overflow: hidden;
-		transition: border-left-color var(--dur-slow) var(--ease-std);
+		transition: border-color var(--dur-slow) var(--ease-std);
 	}
 
 	.plan-timeline--has-failures {
-		border-left-color: var(--danger-fg, #b34040);
-	}
-
-	/* collapsed: tighten the border when answer is streaming */
-	.plan-timeline--collapsed {
-		border-left-color: var(--signal-500);
+		border-color: color-mix(in srgb, var(--flag-300) 70%, var(--border-soft));
 	}
 
 	/* --- head button --- */
@@ -204,6 +198,7 @@
 		align-items: center;
 		gap: 8px;
 		width: 100%;
+		min-height: 34px;
 		padding: 6px 10px;
 		border: 0;
 		background: transparent;
@@ -250,8 +245,9 @@
 
 	.plan-timeline__summary-count {
 		color: var(--fg-3);
-		font-weight: 500;
-		font-size: 10px;
+		font-weight: 400;
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
 	}
 
 	.plan-timeline__chevron {
@@ -278,7 +274,7 @@
 		border-top: 1px solid var(--border-soft);
 		font-family: var(--font-body);
 		text-transform: none;
-		font-size: 12px;
+		font-size: 12.5px;
 		line-height: 1.45;
 	}
 
@@ -303,6 +299,7 @@
 
 	.plan-timeline__step--running {
 		background: color-mix(in srgb, var(--cobalt-100) 32%, transparent);
+		box-shadow: inset 2px 0 0 var(--cobalt-400);
 	}
 
 	/* Live turn only: a finished step's mark pops in as it lands. Saved plans
@@ -332,10 +329,10 @@
 
 	.plan-timeline__step-dot {
 		display: block;
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: var(--border-strong, #bbb);
+		width: 7px;
+		height: 7px;
+		border-radius: 999px;
+		background: var(--border-strong);
 	}
 
 	.plan-timeline__step-spin {
@@ -402,7 +399,7 @@
 	}
 
 	.plan-timeline__step-detail {
-		font-size: 10px;
+		font-size: 12px;
 		color: var(--fg-3);
 		text-transform: none;
 		letter-spacing: 0;
@@ -428,7 +425,7 @@
 	}
 
 	.plan-timeline__step-source-link {
-		font-size: 10px;
+		font-size: 12px;
 		font-family: var(--font-body);
 		text-transform: none;
 		letter-spacing: 0;
@@ -461,7 +458,7 @@
 
 	@media (max-width: 620px) {
 		.plan-timeline {
-			font-size: 11px;
+			font-size: 13px;
 		}
 		.plan-timeline__step {
 			gap: 7px;
@@ -472,10 +469,10 @@
 		}
 		.plan-timeline__summary-label,
 		.plan-timeline__head-label {
-			font-size: 11px;
+			font-size: 13px;
 		}
 		.plan-timeline__summary-count {
-			font-size: 10px;
+			font-size: 12px;
 		}
 		.plan-timeline__step-label {
 			white-space: normal;
@@ -483,7 +480,7 @@
 		}
 		.plan-timeline__step-detail,
 		.plan-timeline__step-source-link {
-			font-size: 10px;
+			font-size: 12px;
 		}
 	}
 </style>

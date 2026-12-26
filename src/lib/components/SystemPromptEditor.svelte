@@ -156,22 +156,95 @@
 {/if}
 
 <style>
-	/* Base layout lives in components.css; this adds motion, press feedback
-	 * and phone sizing. Enter only: the panel unmounts instantly on close. */
+	/* Base layout lives in components.css; this adds motion, press feedback,
+	 * the workspace (thread-pane) look and phone sizing. Enter only: the
+	 * panel unmounts instantly on close. */
 	.sp-backdrop {
+		background: rgba(18, 26, 43, 0.32);
 		animation: nc-fade-in var(--dur-base) var(--ease-out) both;
 	}
 	.sp-panel {
+		border-left: 1px solid var(--border-soft);
+		box-shadow: var(--shadow-pop);
 		animation: nc-slide-in-right var(--dur-slow) var(--ease-emphasized) both;
 	}
+	.sp-panel__head {
+		align-items: center;
+		min-height: 56px;
+		padding: 10px 12px 10px 20px;
+		border-bottom: 1px solid var(--border-soft);
+	}
+	.sp-panel__head::before {
+		display: none;
+	}
+	.sp-panel__head > div {
+		display: flex;
+		flex-direction: column-reverse;
+	}
+	.sp-panel__eyebrow {
+		margin: 1px 0 0;
+		font-family: var(--font-body);
+		font-size: 12.5px;
+		font-weight: var(--fw-regular);
+		text-transform: none;
+		letter-spacing: 0;
+		color: var(--fg-3);
+	}
+	.sp-panel__title {
+		font-family: var(--font-body);
+		font-size: 17px;
+		font-weight: var(--fw-semibold);
+		letter-spacing: -0.01em;
+		line-height: 1.25;
+	}
+	.sp-close {
+		width: 32px;
+		height: 32px;
+		align-items: center;
+		justify-content: center;
+		border: 0;
+		border-radius: var(--radius-sm);
+	}
+	.sp-close:hover {
+		border-color: transparent;
+	}
+	.sp-panel__body {
+		padding: 18px 20px;
+	}
+	.sp-label {
+		font-family: var(--font-body);
+		font-size: 14px;
+		font-weight: var(--fw-semibold);
+		text-transform: none;
+		letter-spacing: 0;
+		color: var(--fg-1);
+	}
 	.sp-textarea {
+		background: var(--bg-surface);
+		border: 1px solid var(--border-default);
+		border-radius: var(--radius-md);
+		padding: 12px 14px;
+		font-size: 13px;
 		transition:
 			border-color var(--dur-fast) var(--ease-std),
 			box-shadow var(--dur-fast) var(--ease-std),
 			background-color var(--dur-fast) var(--ease-std);
 	}
+	@media (hover: hover) {
+		.sp-textarea:hover:not(:focus) {
+			border-color: var(--border-strong);
+		}
+	}
 	.sp-textarea:focus {
+		border-color: var(--accent);
+		box-shadow: var(--shadow-focus);
 		background: var(--bg-surface);
+	}
+	.sp-meta {
+		font-family: var(--font-body);
+		font-size: 12.5px;
+		text-transform: none;
+		letter-spacing: 0;
 	}
 	.sp-counter {
 		font-variant-numeric: tabular-nums;
@@ -179,6 +252,20 @@
 	}
 	.sp-error {
 		animation: nc-fade-in var(--dur-base) var(--ease-out) both;
+	}
+	.sp-panel__foot {
+		padding: 12px 20px 16px;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 12px;
+	}
+	.sp-foot__note {
+		font-family: var(--font-body);
+		font-size: 13px;
+		text-transform: none;
+		letter-spacing: 0;
 	}
 	.sp-close,
 	.sp-btn {
@@ -191,14 +278,37 @@
 	}
 	.sp-close:active,
 	.sp-btn:active:not(:disabled) {
-		transform: translateY(1px) scale(0.98);
-	}
-	.sp-btn--primary:active:not(:disabled) {
-		background: var(--cobalt-700);
-		border-color: var(--cobalt-700);
+		transform: scale(0.97);
 	}
 	.sp-btn {
-		min-height: 34px;
+		min-height: 36px;
+		border-radius: var(--radius-sm);
+		font-size: 14px;
+		font-weight: var(--fw-medium);
+	}
+	.sp-btn--ghost {
+		background: var(--bg-surface);
+		border-color: var(--border-default);
+		color: var(--fg-1);
+	}
+	.sp-btn--primary {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--fg-on-accent);
+		font-weight: var(--fw-semibold);
+	}
+	@media (hover: hover) {
+		.sp-btn--ghost:hover:not(:disabled) {
+			border-color: var(--border-strong);
+		}
+		.sp-btn--primary:hover:not(:disabled) {
+			background: var(--accent-hover);
+			border-color: var(--accent-hover);
+		}
+	}
+	.sp-btn--primary:active:not(:disabled) {
+		background: var(--accent-press);
+		border-color: var(--accent-press);
 	}
 
 	@media (max-width: 760px) {
@@ -208,19 +318,21 @@
 			padding-bottom: env(safe-area-inset-bottom, 0px);
 		}
 		.sp-panel__head {
-			padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
+			padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
 		}
 		.sp-close {
 			width: 44px;
 			height: 44px;
-			align-items: center;
-			justify-content: center;
-			margin: -8px -10px 0 0;
+			margin: 0;
 		}
 		/* 16px keeps iOS from zooming into the field. */
 		.sp-textarea {
 			font-size: 16px;
 			min-height: 200px;
+		}
+		.sp-panel__foot {
+			flex-direction: column;
+			align-items: stretch;
 		}
 		.sp-foot__actions {
 			display: grid;

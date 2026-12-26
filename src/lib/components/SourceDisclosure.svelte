@@ -66,19 +66,20 @@
 	.source-row {
 		display: flex;
 		align-items: baseline;
-		gap: 8px;
-		margin-top: 8px;
+		gap: 10px;
+		margin-top: 10px;
 		max-width: 100%;
-		font-family: var(--font-mono);
-		font-size: 11px;
+		font-family: var(--font-body);
+		font-size: 12.5px;
 		color: var(--fg-2);
 	}
 
 	.source-row__label {
 		flex: none;
 		color: var(--fg-3);
+		font-size: 12.5px;
 		font-weight: 600;
-		text-transform: uppercase;
+		text-transform: none;
 		letter-spacing: 0;
 	}
 
@@ -86,7 +87,7 @@
 		display: flex;
 		min-width: 0;
 		flex-wrap: wrap;
-		gap: 4px 14px;
+		gap: 6px 8px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -98,13 +99,27 @@
 		max-width: 100%;
 		align-items: baseline;
 		gap: 6px;
+		padding: 2px 8px;
+		border: 1px solid transparent;
+		border-radius: 6px;
+		background: var(--cobalt-50);
+		transition:
+			border-color var(--dur-fast) var(--ease-std),
+			background var(--dur-fast) var(--ease-std);
+	}
+	@media (hover: hover) {
+		.source-row__item:hover {
+			border-color: var(--cobalt-200);
+			background: var(--cobalt-100);
+		}
 	}
 
 	.source-row__link {
 		min-width: 0;
 		border-bottom: 0;
 		color: var(--cobalt-700);
-		text-decoration: underline;
+		font-weight: 600;
+		text-decoration: none;
 		text-decoration-color: color-mix(in srgb, var(--cobalt-700) 35%, transparent);
 		text-underline-offset: 2px;
 		overflow-wrap: anywhere;
@@ -116,6 +131,7 @@
 	@media (hover: hover) {
 		.source-row__link:hover {
 			color: var(--cobalt-800, var(--cobalt-700));
+			text-decoration: underline;
 			text-decoration-color: currentColor;
 		}
 		.source-row__archive-link:hover {
@@ -135,18 +151,19 @@
 	.source-row__archive-link {
 		border-bottom: 0;
 		color: var(--fg-3);
-		font-size: 10px;
+		font-size: 12px;
 		text-decoration: underline;
 		text-underline-offset: 2px;
 	}
 
 	.source-row__more {
-		padding: 0 6px;
-		border: 1px solid var(--border-soft);
-		border-radius: var(--radius-1);
+		padding: 2px 8px;
+		border: 1px solid var(--border-default);
+		border-radius: 6px;
 		background: var(--bg-surface);
 		color: var(--fg-2);
 		font: inherit;
+		font-weight: 600;
 		line-height: 1.6;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
@@ -161,7 +178,7 @@
 		.source-row__more:hover {
 			color: var(--fg-1);
 			background: var(--bg-raised);
-			border-color: var(--border-default);
+			border-color: var(--border-strong);
 		}
 	}
 

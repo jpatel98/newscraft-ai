@@ -216,8 +216,8 @@
 
 <style>
  /* Motion and feedback only; layout and colour live in projects.css. */
- .evidence-row { animation: nc-rise var(--dur-base) var(--ease-out) both; transition: background-color var(--dur-fast) var(--ease-out); }
- @media (hover: hover) { .evidence-row:hover { background: color-mix(in srgb, var(--bg-raised) 50%, transparent); } }
+ .evidence-row { animation: nc-rise var(--dur-base) var(--ease-out) both; transition: background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+ @media (hover: hover) { .evidence-row:hover { background: var(--bg-raised); } }
  .evidence-state { transition: color var(--dur-base) var(--ease-out); }
  .evidence-state-uploading::before,
  .evidence-state-processing::before {
@@ -240,7 +240,7 @@
  .evidence-skeleton span:not(.evidence-skeleton__label) {
   display: block;
   height: 10px;
-  border-radius: var(--radius-1);
+  border-radius: var(--radius-pill);
   background: linear-gradient(90deg, var(--bg-raised) 0%, var(--bg-sunken) 50%, var(--bg-raised) 100%);
   background-size: 200% 100%;
   animation: nc-shimmer 1.4s linear infinite;

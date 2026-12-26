@@ -820,13 +820,14 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-family: var(--font-mono);
-		font-size: 11px;
+		font-family: var(--font-body);
+		font-size: 13px;
+		font-weight: 600;
 		letter-spacing: 0;
 		color: var(--cobalt-700);
 		background: color-mix(in srgb, var(--cobalt-500) 8%, transparent);
-		border: 1px dashed var(--cobalt-500);
-		border-radius: var(--radius-2);
+		border: 1.5px dashed var(--cobalt-400);
+		border-radius: 12px;
 		pointer-events: none;
 		z-index: 2;
 		animation: nc-fade-in var(--dur-fast) var(--ease-out);
@@ -850,7 +851,7 @@
 		min-height: 48px;
 		padding: 7px 8px;
 		border: 1px solid var(--border-default);
-		border-radius: var(--radius-2);
+		border-radius: 8px;
 		background: var(--bg-surface);
 		transition: border-color var(--dur-base) var(--ease-std);
 	}
@@ -866,8 +867,8 @@
 		justify-content: center;
 		width: 30px;
 		height: 30px;
-		border-radius: var(--radius-1);
-		background: var(--bg-raised);
+		border-radius: 6px;
+		background: var(--cobalt-50);
 		color: var(--accent-fg);
 	}
 	.composer__document--failed .composer__document__icon {
@@ -891,8 +892,8 @@
 		color: var(--fg-1);
 	}
 	.composer__document__state {
-		font-family: var(--font-mono);
-		font-size: 9.5px;
+		font-family: var(--font-body);
+		font-size: 11.5px;
 		letter-spacing: 0;
 		color: var(--fg-3);
 	}
@@ -907,7 +908,7 @@
 		height: 28px;
 		padding: 0;
 		border: 1px solid transparent;
-		border-radius: var(--radius-1);
+		border-radius: 6px;
 		background: transparent;
 		color: var(--fg-3);
 		cursor: pointer;
@@ -946,7 +947,7 @@
 		height: 72px;
 		object-fit: cover;
 		border: 1px solid var(--border-default);
-		border-radius: var(--radius-2);
+		border-radius: 8px;
 		display: block;
 		background: var(--bg-raised);
 	}
@@ -957,8 +958,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-family: var(--font-mono);
-		font-size: 9.5px;
+		font-family: var(--font-body);
+		font-size: 11px;
 		letter-spacing: 0;
 		color: var(--fg-3);
 		text-align: center;
@@ -1011,8 +1012,8 @@
 	}
 	.composer__att__meta {
 		margin-top: 4px;
-		font-family: var(--font-mono);
-		font-size: 9.5px;
+		font-family: var(--font-body);
+		font-size: 11px;
 		letter-spacing: 0;
 		color: var(--fg-3);
 		text-align: center;
@@ -1022,8 +1023,8 @@
 	}
 	.composer__error {
 		margin-bottom: 8px;
-		font-family: var(--font-mono);
-		font-size: 11px;
+		font-family: var(--font-body);
+		font-size: 12.5px;
 		letter-spacing: 0;
 		color: var(--danger-fg, #b34040);
 	}
@@ -1033,10 +1034,10 @@
 		right: 0;
 		bottom: calc(100% + 8px);
 		z-index: 20;
-		border: 1px solid var(--border-default);
-		border-radius: var(--radius-2);
+		border: 1px solid var(--border-soft);
+		border-radius: 10px;
 		background: var(--bg-surface);
-		box-shadow: var(--shadow-2);
+		box-shadow: var(--shadow-pop);
 		padding: 5px;
 		max-height: 292px;
 		overflow-y: auto;
@@ -1060,9 +1061,8 @@
 		top: 0;
 		left: 5px;
 		right: 5px;
-		border-radius: var(--radius-1);
+		border-radius: 6px;
 		background: var(--bg-raised);
-		box-shadow: inset 2px 0 0 var(--accent);
 		opacity: 0;
 		pointer-events: none;
 		will-change: transform;
@@ -1079,8 +1079,8 @@
 		border: 0;
 		background: transparent;
 		color: var(--fg-1);
-		border-radius: var(--radius-1);
-		padding: 8px 9px;
+		border-radius: 6px;
+		padding: 8px 10px;
 		text-align: left;
 		cursor: pointer;
 		display: grid;
@@ -1113,11 +1113,11 @@
 		text-overflow: ellipsis;
 	}
 	.slash-menu__kind {
-		font-family: var(--font-mono);
-		font-size: 9px;
+		font-family: var(--font-body);
+		font-size: 11.5px;
 		color: var(--fg-3);
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
+		text-transform: none;
+		letter-spacing: 0;
 		white-space: nowrap;
 	}
 	.slash-menu__desc {
@@ -1134,9 +1134,9 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 10px;
-		padding: 5px 9px 3px;
-		font-family: var(--font-mono);
-		font-size: 10px;
+		padding: 6px 10px 3px;
+		font-family: var(--font-body);
+		font-size: 11.5px;
 		color: var(--fg-4);
 	}
 	@media (max-width: 640px) {
