@@ -20,6 +20,7 @@ from .artifact_publish import ArtifactPublishError
 from .input_messages import convert_message_content
 from . import broadcast_writing, tape, budgets
 from .model_adapters import ModelError, create_model
+from . import answer_checks
 from .product_prompt import append_product_identity
 from . import research_plan
 from .research_plan import PLANNER_MAX_OUTPUT, PLANNER_SECONDS
@@ -541,7 +542,7 @@ def _user_facing(text):
     A trailing newscraft-ledger block is kept intact and stays the last thing in the text."""
     body, block = _split_ledger(text)
     body = _DOUBLED_TAKING.sub(r"\1Taking ", body)
-    return _join_ledger(_drop_closers(_strip_tool_talk(_unescape_escaped(body))), block)
+    return _join_ledger(answer_checks.drop_dashes(_drop_closers(_strip_tool_talk(_unescape_escaped(body)))), block)
 
 
 _DOUBLED_TAKING = re.compile(r"^(\s*)Taking\s+(?:taking\s+)+", re.IGNORECASE)
@@ -1774,7 +1775,8 @@ class PortableAgentRunner:
                     if specs:
                         yield plan_update(answer="running")
                     ledger = _ledger_context(state["messages"])
-                    show = research_plan.writer_context(fast_out["newsroom"], fast_out["now"], rundown=research_plan.is_rundown_request(request))
+                    show = research_plan.writer_context(fast_out["newsroom"], fast_out["now"], rundown=research_plan.is_rundown_request(request),
+                                                        request=request, script=bool(script))
                     if script:
                         sots = tape.pick_sots(tape_turns) if tape_turns and script in {"sotvo", "intro", "ocvo", "suvo", "dve"} else []
                         prompt = broadcast_writing.writer_prompt(
@@ -1834,6 +1836,37 @@ class PortableAgentRunner:
                                     answer = repaired
                             except Exception:
                                 logger.warning("script: repair call failed; keeping the first draft")
+                    elif answer and not script:
+                        # Hard limits and "confirmed only" are checked in code; one repair call when the draft breaks them.
+                        limits = answer_checks.requested_limits(request)
+                        body, block = _split_ledger(answer)
+                        body, problems = answer_checks.fix_counts(body, limits)
+                        answer = _join_ledger(body, block)
+                        if answer_checks.asks_confirmed_only(request):
+                            problems += [f"Not confirmed, remove it: {claim}" for claim in answer_checks.unconfirmed_claims(block)]
+                        if problems and state["steps"] < settings.max_iterations and state["started"] + settings.max_seconds > time.time():
+                            logger.info("answer: repairing %d problem(s): %s", len(problems), "; ".join(problems)[:300])
+                            repair_messages = [*fast_messages, {"role": "assistant", "content": [{"type": "text", "text": answer}]},
+                                               {"role": "user", "content": [{"type": "text", "text": answer_checks.repair_prompt(problems)}]}]
+                            try:
+                                estimate = budgets.input_bound(self.model, messages=repair_messages, private={}, instructions=writer_instructions,
+                                                               tools=[], image_tokens=budgets.policy(settings)["image_tokens"])
+                                budgets.reserve(state, settings, input_tokens=estimate, output_tokens=settings.max_output_tokens)
+                            except ValueError:
+                                logger.warning("answer: repair budget unavailable; keeping the first draft")
+                            else:
+                                state["steps"] += 1
+                                remaining = await fast_dispatch()
+                                try:
+                                    async with asyncio.timeout(min(45, remaining)):
+                                        fixed = await self.model.complete(model=settings.model, instructions=writer_instructions, messages=repair_messages,
+                                                                          tools=[], max_output=settings.max_output_tokens, private={})
+                                    repaired = _user_facing("".join(b["text"] for b in fixed.message["content"] if b["type"] == "text")[:64000].strip())
+                                    if repaired:
+                                        body, block = _split_ledger(repaired)
+                                        answer = _join_ledger(answer_checks.fix_counts(body, limits)[0], block or _split_ledger(answer)[1])
+                                except Exception:
+                                    logger.warning("answer: repair call failed; keeping the first draft")
                     if answer:
                         answer_body = _split_ledger(answer)[0]  # Markers inside the ledger block are not citations of the text.
                         by_number = {p["number"]: p for p in pages}
@@ -1900,7 +1933,7 @@ class PortableAgentRunner:
                         recorded.append(page)
                 state["deliverable"] = {"base_steps": state["steps"], "tools": wanted}
                 ledger = _ledger_context(state["messages"])
-                show = research_plan.writer_context(pre["newsroom"], pre["now"], rundown=research_plan.is_rundown_request(request))
+                show = research_plan.writer_context(pre["newsroom"], pre["now"], rundown=research_plan.is_rundown_request(request), request=request)
                 brief = {"type": "text", "text": _deliverable_brief(tools=wanted, thread_listing=_thread_listing(pre["thread_sources"], pre["preferred"], ledger=ledger),
                                                                      pages=recorded, research_mode=pre["research_mode"], show=show, ledger=bool(ledger))}
                 if state["messages"][-1]["role"] == "user":

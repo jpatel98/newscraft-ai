@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Mapping, Sequence
 from zoneinfo import ZoneInfo
 
+from . import answer_checks
 from .source_tiers import key_terms, normalize_domains
 
 PLANNER_MAX_OUTPUT = 400
@@ -197,8 +198,9 @@ def spoken_time(air: str) -> str:
     return f"{hour % 12 or 12}{'' if minute == 0 else f':{minute:02d}'}{suffix}"
 
 
-def writer_context(newsroom: Mapping[str, Any], now: datetime, *, rundown: bool = False) -> str:
-    """Show memory for the writing call: the show and read time, house style, and the rundown labelling rules ('' when nothing is set)."""
+def writer_context(newsroom: Mapping[str, Any], now: datetime, *, rundown: bool = False, request: str = "", script: bool = False) -> str:
+    """Show memory for the writing call: the show and read time, house style, the rundown labelling rules, and what code
+    worked out from the request (exact times, hard limits, confirmed only). '' when nothing applies."""
     blocks = []
     show = show_line(newsroom)
     last = last_show_text(newsroom, now)
@@ -212,7 +214,7 @@ def writer_context(newsroom: Mapping[str, Any], now: datetime, *, rundown: bool 
                      f"the next one airs {day}, {upcoming.strftime('%A %H:%M')}. Write for that next show; "
                      "a show that already aired is past, never \"tonight\".")
         if newsroom.get("showName"):
-            text += " Scripts state the approximate read time and are written for this show"
+            text += " Broadcast scripts state the approximate read time and are written for this show"
             text += f" (\"for the {spoken_time(newsroom['airTimeLocal'])}\")." if newsroom.get("airTimeLocal") else "."
         blocks.append(text)
     notes = newsroom.get("styleNotes")
@@ -229,6 +231,15 @@ def writer_context(newsroom: Mapping[str, Any], now: datetime, *, rundown: bool 
                       + ". Leave them out unless there is a development newer than the last show; if the research turned up only old material on one, "
                       "give it one short line: \"already covered: <subject>\". ")
         blocks.append(rules.strip())
+    times = answer_checks.time_block(request, now)
+    if times:
+        blocks.append(times.strip())
+    if not script:  # A broadcast script has its own word budget and format checks.
+        limits = answer_checks.limit_rule(answer_checks.requested_limits(request))
+        if limits:
+            blocks.append(limits.strip())
+    if answer_checks.asks_confirmed_only(request):
+        blocks.append(answer_checks.CONFIRMED_RULE.strip())
     return ("\n\n".join(blocks) + "\n\n") if blocks else ""
 
 
@@ -380,6 +391,7 @@ def planner_prompt(*, request: str, newsroom: Mapping[str, Any], now: datetime, 
         "Plan the research for the producer's latest request. Do not answer it.\n\n"
         f"Today: {today} (timezone {zone}). Home market: {market}. Preferred domains: {domains}.\n"
         f"{show}\n"
+        f"{answer_checks.time_block(request, now)}"
         f"Recent conversation (oldest first):\n{dialogue}\n\n"
         f"Sources already recorded in this conversation (reusable with their numbers):\n{source_lines(sources)}\n\n"
         f"Latest request:\n{request[:1500]}\n\n"

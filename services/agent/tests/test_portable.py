@@ -2380,6 +2380,38 @@ class PortableTests(unittest.IsolatedAsyncioTestCase):
         events = await self.collect_fast(runner, self.fast_payload("what happened with the soldiers"), exa)
         self.assertEqual(self.final_answer(events), "Three soldiers were charged. [1]\n- Charges were laid Oct. 9. [1]")
 
+    async def test_copy_over_a_requested_limit_gets_one_repair_and_true_counts(self):
+        long_alert = "Toronto police say a 34-year-old man is in hospital after a shooting near Queen and Kennedy, and a suspect fled in a dark sedan"
+        short_alert = "Man, 34, in hospital after Brampton shooting; suspect fled in dark sedan"
+        runner = self.runner([answer(f"Push alert: {long_alert} (113 characters)"), answer(f"Push alert: {short_alert} (99 characters)")])
+        events = await self.collect_fast(runner, self.fast_payload("push alert under 120 characters on the shooting", required=False), self.fake_exa()[0])
+        self.assertEqual(len(self.requests), 2)
+        self.assertIn("Hard limit from the producer: 120 characters", self.model_prompts()[0])
+        self.assertIn(f"is {len(long_alert)} characters; the limit is 120", self.model_prompts()[1])
+        self.assertEqual(self.final_answer(events), f"Push alert: {short_alert} ({len(short_alert)} characters)")
+
+    async def test_copy_within_the_limit_only_gets_its_label_corrected(self):
+        runner = self.runner([answer("Push alert: Bridge closes Monday (90 characters)")])
+        events = await self.collect_fast(runner, self.fast_payload("push alert under 120 characters", required=False), self.fake_exa()[0])
+        self.assertEqual(len(self.requests), 1)
+        self.assertEqual(self.final_answer(events), "Push alert: Bridge closes Monday (20 characters)")
+
+    async def test_confirmed_only_answer_with_unconfirmed_facts_is_repaired(self):
+        ledger = ('\n\n```newscraft-ledger\n{"claims":[{"claim":"Fire at 12 Main St","status":"confirmed","citations":[]},'
+                  '{"claim":"No injuries","status":"unverified","citations":[]}]}\n```')
+        clean = '\n\n```newscraft-ledger\n{"claims":[{"claim":"Fire at 12 Main St","status":"confirmed","citations":[]}]}\n```'
+        runner = self.runner([answer("Fire crews are at 12 Main St. No injuries." + ledger), answer("Fire crews are at 12 Main St." + clean)])
+        events = await self.collect_fast(runner, self.fast_payload("confirmed only reader on the main st fire", required=False), self.fake_exa()[0])
+        self.assertEqual(len(self.requests), 2)
+        self.assertIn("confirmed facts only", self.model_prompts()[0])
+        self.assertIn("Not confirmed, remove it: No injuries", self.model_prompts()[1])
+        self.assertTrue(self.final_answer(events).startswith("Fire crews are at 12 Main St.\n"))
+
+    async def test_chat_answers_lose_em_dashes(self):
+        runner = self.runner([answer("Two appeals came in \u2014 a wanted man and a missing person.")])
+        events = await self.collect_fast(runner, self.fast_payload("anything from police", required=False), self.fake_exa()[0])
+        self.assertEqual(self.final_answer(events), "Two appeals came in, a wanted man and a missing person.")
+
     def test_user_facing_text_helpers(self):
         from newscraft_agent.portable import _document_in, _user_facing
         self.assertEqual(_user_facing("A plain plan for the week. Nothing to strip."), "A plain plan for the week. Nothing to strip.")
