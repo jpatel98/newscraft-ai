@@ -1785,6 +1785,7 @@ class PortableAgentRunner:
                             previous=last_answer, tape_listing=tape.sot_listing(sots) if script == "sotvo" else
                             ("The attached transcript turns are verbatim tape; quote exactly if you quote at all." if tape_turns else ""))
                     else:
+                        show = answer_checks.CHAT_STYLE + answer_checks.latest_rule(request, pages) + show
                         prompt = _fast_prompt(mode=plan["mode"], thread_listing=_thread_listing(thread_sources, preferred, ledger=ledger), pages=pages,
                                              assumption=plan["assumption"], gap=research_gap, outlet_gaps=outlet_gaps, show=show, ledger=bool(ledger))
                     last = state["messages"][-1]

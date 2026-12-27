@@ -67,6 +67,17 @@ class LimitTests(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn(f"is {len(alert)} characters; the limit is 120", problems[0])
 
+    def test_markers_move_out_of_counted_copy(self):
+        fixed, _ = checks.fix_counts("Line 1 delays at Yorkdale after an alarm [5] (40 characters)", {"characters": 120})
+        self.assertEqual(fixed, "Line 1 delays at Yorkdale after an alarm (40 characters)\nSources: [5]")
+        fixed, _ = checks.fix_counts("Bridge shut Monday [2] (9 chars)\nSources: [1]", {})
+        self.assertEqual(fixed, "Bridge shut Monday (18 chars)\nSources: [1] [2]")
+
+    def test_latest_rule_names_the_newest_page(self):
+        pages = [{"number": 1, "date": "2026-12-26T08:35:00Z"}, {"number": 2, "date": "2026-12-26T21:37:00Z"}, {"number": 3, "date": ""}]
+        self.assertIn("[2] (2026-12-26T21:37:00Z)", checks.latest_rule("push alert on the latest TTC delay", pages))
+        self.assertEqual(checks.latest_rule("brief me on the TTC", pages), "")
+
     def test_a_count_on_its_own_line_counts_the_line_above(self):
         fixed, _ = checks.fix_counts("Headline: Bridge closes Monday for repairs\nCharacter count: 12", {})
         self.assertEqual(fixed.splitlines()[1], "Character count: 32")

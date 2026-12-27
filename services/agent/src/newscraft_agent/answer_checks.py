@@ -143,6 +143,35 @@ def time_block(request: str, now: datetime) -> str:
             + "\n".join("- " + note for note in notes) + "\n\n")
 
 
+# --- Chat answer style (never sent with a broadcast script, which has its own rules) -----------------------
+
+CHAT_STYLE = (
+    "How to write this answer:\n"
+    "- Length follows the ask, unless the producer sets one: a quick question or follow-up about 40 to 150 words; a one-story answer about 150 to 300; "
+    "a scan or rundown one bullet per item (what happened, the key number or name, the source time, [n]), at most about 10 items, no paragraphs. "
+    "Say a date, source or attribution once per item, not on every line.\n"
+    "- Dates the newsroom way: \"Mon Oct 12, 5:27 p.m.\", \"today\", \"yesterday\". No year when it is the current year.\n"
+    "- No em dashes: use a comma, colon, parentheses or a new sentence.\n"
+    "- Asked who to talk to and no named person turns up: give the roles and organisations that would speak to it (the agency's media relations office, "
+    "the ward councillor, the residents' association, the union local, an expert field) and the public contact route a source shows. Never invent a name, number or email.\n"
+    "- Web, push and social copy carries no read time.\n"
+    "- Short copy (push alert, headline, banner, social post): no lead-in line, each piece once, on its own line, then its sources on one line.\n\n")
+
+_LATEST = re.compile(r"\b(?:latest|most recent|newest|last|just in|breaking)\b", re.I)
+
+
+def latest_rule(request: str, pages: list[dict[str, Any]]) -> str:
+    """For a "latest" ask, name the newest dated page found, so the writer leads with it."""
+    if not _LATEST.search(request or ""):
+        return ""
+    dated = [p for p in pages if p.get("date")]
+    if not dated:
+        return ""
+    newest = max(dated, key=lambda p: p["date"])
+    return (f"The producer asked for the latest. The newest dated source found is [{newest['number']}] ({newest['date']}). "
+            "Lead with the newest development that answers the ask and state its time; older items are context.\n\n")
+
+
 # --- Character and word limits ---------------------------------------------------------------------------
 
 _LIMIT = re.compile(
@@ -201,6 +230,7 @@ def fix_counts(answer: str, limits: dict[str, int]) -> tuple[str, list[str]]:
     problems: list[str] = []
     in_fence = False
     previous_copy = None  # index of the last non-empty line that was not a label
+    moved: list[str] = []
 
     def check(copy: str, unit: str) -> None:
         limit = limits.get(unit)
@@ -231,8 +261,21 @@ def fix_counts(answer: str, limits: dict[str, int]) -> tuple[str, list[str]]:
                 real = count(copy, unit)
                 lines[i] = line[:label.start(number_group)] + str(real) + line[label.end(number_group):]
                 check(copy, unit)
+                found = _MARKERS.findall(lines[i])
+                if found:  # Paste-ready copy: citation markers move to a Sources line under the copy.
+                    lines[i] = _MARKERS.sub("", lines[i])
+                    moved.extend(m.strip() for m in found)
             continue
         previous_copy = i
+    if moved:
+        sources = next((j for j, line in enumerate(lines) if line.strip().lower().startswith("sources:")), None)
+        if sources is None:
+            lines.append("Sources: " + " ".join(dict.fromkeys(moved)))
+        else:
+            have = set(_MARKERS.findall(lines[sources]))
+            extra = [m for m in dict.fromkeys(moved) if " " + m not in have and m not in {h.strip() for h in have}]
+            if extra:
+                lines[sources] = lines[sources].rstrip() + " " + " ".join(extra)
     return "\n".join(lines), problems
 
 
