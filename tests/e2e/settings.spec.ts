@@ -25,8 +25,8 @@ async function expectSettingsFlow(page: Page) {
 		'Account',
 		'Newsroom',
 		'Data',
-		'Security',
 		'Sessions',
+		'Security',
 		'Danger zone'
 	]);
 

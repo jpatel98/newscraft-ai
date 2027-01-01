@@ -13,8 +13,8 @@ describe('settings page source', () => {
 			'settings-account',
 			'settings-newsroom',
 			'settings-data',
-			'settings-security',
-			'settings-session'
+			'settings-session',
+			'settings-security'
 		];
 		const positions = headings.map((heading) => pageSource.indexOf(`id="${heading}"`));
 

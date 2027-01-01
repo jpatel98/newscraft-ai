@@ -5,6 +5,21 @@
 
 	let { data } = $props();
 
+	const accountName = $derived(data.user?.name || data.user?.email || 'Your account');
+	const accountEmail = $derived(
+		data.user?.email && data.user.email !== accountName ? data.user.email : ''
+	);
+	const accountInitials = $derived(
+		accountName
+			.trim()
+			.split(/\s+/)
+			.filter(Boolean)
+			.slice(0, 2)
+			.map((part: string) => part[0]?.toUpperCase() ?? '')
+			.join('')
+	);
+	const chatCount = $derived(data.conversations.length);
+
 	// --- Newsroom context ---
 	let newsroomTimezone = $state('');
 	let newsroomHomeMarket = $state('');
@@ -224,7 +239,7 @@
 			<div class="settings__eyebrow">Settings</div>
 			<h1 class="settings__title">Account &amp; preferences</h1>
 			<p class="settings__intro">
-				Manage account access, conversation data, password, and signed-in sessions.
+				Your account, newsroom context, data and password.
 			</p>
 		</header>
 
@@ -234,23 +249,18 @@
 				<p class="settings__group__copy">Manage sign-in state and account access.</p>
 			</div>
 			<div class="settings__section-body">
-				<div class="settings__stats" aria-label="Account summary">
-					<div class="settings__stat">
-						<div class="settings__stat__label">Status</div>
-						<div class="settings__stat__value">{data.user ? 'Signed in' : 'Signed out'}</div>
-					</div>
-					<div class="settings__stat">
-						<div class="settings__stat__label">Conversations</div>
-						<div class="settings__stat__value">{data.conversations.length}</div>
-					</div>
-					<div class="settings__stat">
-						<div class="settings__stat__label">Account</div>
-						<div class="settings__stat__value">
-							{data.user?.name || data.user?.email || 'Current'}
+				<div class="settings__profile" aria-label="Account summary">
+					<span class="settings__avatar" aria-hidden="true">{accountInitials}</span>
+					<div class="settings__profile__text">
+						<div class="settings__profile__name">{accountName}</div>
+						<div class="settings__profile__meta">
+							{#if accountEmail}<span>{accountEmail}</span><span aria-hidden="true">·</span>{/if}
+							<span class="settings__profile__status">{data.user ? 'Signed in' : 'Signed out'}</span>
+							<span aria-hidden="true">·</span>
+							<span>{chatCount} chat{chatCount === 1 ? '' : 's'}</span>
 						</div>
 					</div>
 				</div>
-
 			</div>
 			</section>
 
@@ -299,12 +309,12 @@
 								placeholder="Toronto, Ontario"
 							/>
 						</div>
-						<div class="field">
+						<div class="field field--wide">
 							<label class="field__label" for="newsroom-domains">Preferred domains</label>
 							<textarea
 								id="newsroom-domains"
 								class="field__input newsroom-form__domains"
-								rows="3"
+								rows="2"
 								bind:value={newsroomDomains}
 								placeholder="cbc.ca, toronto.ca"
 								spellcheck="false"
@@ -397,10 +407,10 @@
 				</div>
 			</section>
 
-			<section class="settings__group" style:--i={2} aria-labelledby="settings-data">
+			<section class="settings__group settings__group--half" style:--i={2} aria-labelledby="settings-data">
 			<div class="settings__group__head">
 				<h2 id="settings-data" class="settings__group__title">Data</h2>
-				<p class="settings__group__copy">Download or remove conversation records.</p>
+				<p class="settings__group__copy">Keep a copy of your conversations.</p>
 			</div>
 			<div class="settings__section-body">
 				<div class="settings__section-title">Export conversations</div>
@@ -413,13 +423,29 @@
 			</div>
 		</section>
 
-		<section class="settings__group" style:--i={3} aria-labelledby="settings-security">
+		<section class="settings__group settings__group--half" style:--i={3} aria-labelledby="settings-session">
+			<div class="settings__group__head">
+				<h2 id="settings-session" class="settings__group__title">Sessions</h2>
+				<p class="settings__group__copy">End the current browser session.</p>
+			</div>
+			<div class="settings__section-body settings__session">
+				<div>
+					<div class="settings__section-title">Signed in session</div>
+					<p class="settings__section-copy">Sign out of this device.</p>
+				</div>
+				<form method="post" action="/logout">
+					<button type="submit" class="btn btn--ghost">Sign out</button>
+				</form>
+			</div>
+		</section>
+
+		<section class="settings__group" style:--i={4} aria-labelledby="settings-security">
 			<div class="settings__group__head">
 				<h2 id="settings-security" class="settings__group__title">Security</h2>
 				<p class="settings__group__copy">Update the password for this account.</p>
 			</div>
 			<div class="settings__section-body">
-				<form class="settings__form" onsubmit={submitPassword} autocomplete="off">
+				<form class="settings__form password-form" onsubmit={submitPassword} autocomplete="off">
 					<div class="field">
 						<label class="field__label" for="pw-current">Current password</label>
 						<input
@@ -470,22 +496,6 @@
 			</div>
 		</section>
 
-		<section class="settings__group" style:--i={4} aria-labelledby="settings-session">
-			<div class="settings__group__head">
-				<h2 id="settings-session" class="settings__group__title">Sessions</h2>
-				<p class="settings__group__copy">End the current browser session.</p>
-			</div>
-			<div class="settings__section-body settings__session">
-				<div>
-					<div class="settings__section-title">Signed in session</div>
-					<p class="settings__section-copy">Sign out of this device.</p>
-				</div>
-				<form method="post" action="/logout">
-					<button type="submit" class="btn btn--ghost">Sign out</button>
-				</form>
-			</div>
-		</section>
-
 		<section class="settings__group settings__group--danger" style:--i={5} aria-labelledby="settings-danger">
 			<div class="settings__group__head">
 				<h2 id="settings-danger" class="settings__group__title">Danger zone</h2>
@@ -511,15 +521,15 @@
 							spellcheck="false"
 							bind:value={wipePhrase}
 						/>
+						<button
+							type="button"
+							class="btn btn--danger"
+							disabled={!wipeArmed || wipeBusy}
+							onclick={openWipeConfirm}
+						>
+							Wipe everything
+						</button>
 					</div>
-					<button
-						type="button"
-						class="btn btn--danger"
-						disabled={!wipeArmed || wipeBusy}
-						onclick={openWipeConfirm}
-					>
-						Wipe everything
-					</button>
 					{#if wipeMsg}
 						<div class="settings__msg {wipeMsg.kind === 'ok' ? 'settings__ok' : 'field__error'}" role={wipeMsg.kind === 'ok' ? 'status' : 'alert'}>
 							{wipeMsg.text}
@@ -591,14 +601,28 @@
 	}
 
 	/* ---- Preferences look: calm title, soft dividers, rounded controls ---- */
+	/* ---- Layout: a two-column grid of cards that uses the pane's width.
+	 * Account, Newsroom, Security and Danger zone span both columns; Data and
+	 * Sessions sit side by side. Phones stack everything in one column. */
 	.settings {
-		max-width: 760px;
-		padding-top: 56px;
+		max-width: 980px;
+		padding-top: 48px;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 16px;
+		align-items: start;
+	}
+	.settings > * {
+		grid-column: 1 / -1;
+	}
+	.settings > .settings__group--half {
+		grid-column: auto;
+		align-self: stretch;
 	}
 	.settings__masthead {
 		border-top: 0;
 		padding-top: 0;
-		margin-bottom: 24px;
+		margin-bottom: 8px;
 	}
 	.settings__eyebrow {
 		font-family: var(--font-body);
@@ -622,13 +646,31 @@
 		color: var(--fg-3);
 	}
 	.settings__group {
-		grid-template-columns: 200px minmax(0, 1fr);
-		gap: 32px;
-		padding: 28px 0;
-		border-top: 1px solid var(--border-soft);
+		display: flex;
+		flex-direction: column;
+		gap: 18px;
+		padding: 20px 24px 22px;
+		border: 1px solid var(--border-soft);
+		border-radius: var(--radius-lg);
+		background: var(--bg-surface);
+		box-shadow: var(--shadow-print-sm);
 	}
 	.settings__group:last-child {
-		border-bottom: 0;
+		border-bottom: 1px solid var(--border-soft);
+	}
+	.settings__group__head {
+		padding-bottom: 14px;
+		border-bottom: 1px solid var(--border-soft);
+	}
+	/* Cards with a short body read better with the body right under the title. */
+	.settings__group--half .settings__section-body {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		flex: 1;
+	}
+	.settings__group--half .settings__section-body > :last-child {
+		margin-top: auto;
 	}
 	.settings__group__title {
 		font-family: var(--font-body);
@@ -645,7 +687,7 @@
 		color: var(--fg-3);
 	}
 	.settings__group--danger {
-		border-top-color: var(--border-soft);
+		border-color: color-mix(in srgb, var(--flag-500) 22%, var(--border-soft));
 	}
 	.settings__group--danger .settings__group__title {
 		color: var(--flag-700);
@@ -659,29 +701,57 @@
 	.settings__section-copy {
 		color: var(--fg-3);
 	}
-	.settings__stats {
-		gap: 12px;
+	.settings__profile {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-width: 0;
 	}
-	.settings__stat {
-		border: 1px solid var(--border-soft);
+	.settings__avatar {
+		flex: none;
+		display: inline-grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
 		border-radius: var(--radius-md);
-		background: var(--bg-raised);
-		padding: 12px 14px;
+		background: var(--cobalt-50);
+		color: var(--cobalt-700);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cobalt-500) 14%, transparent);
+		font-size: 17px;
+		font-weight: var(--fw-semibold);
 	}
-	.settings__stat__label {
-		font-family: var(--font-body);
-		font-size: 12.5px;
-		font-weight: var(--fw-medium);
-		text-transform: none;
-		letter-spacing: 0;
-		color: var(--fg-3);
+	.settings__profile__text {
+		min-width: 0;
 	}
-	.settings__stat__value {
-		margin-top: 2px;
-		font-family: var(--font-body);
+	.settings__profile__name {
 		font-size: 17px;
 		font-weight: var(--fw-semibold);
 		letter-spacing: -0.01em;
+		color: var(--fg-1);
+		overflow-wrap: anywhere;
+	}
+	.settings__profile__meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 2px;
+		font-size: 13.5px;
+		color: var(--fg-3);
+		overflow-wrap: anywhere;
+	}
+	.settings__profile__status {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--signal-700);
+		font-weight: var(--fw-medium);
+	}
+	.settings__profile__status::before {
+		content: '';
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--signal-500);
 	}
 	.settings .field__label {
 		font-family: var(--font-body);
@@ -856,12 +926,17 @@
 	@media (max-width: 760px) {
 		.settings {
 			padding-top: 12px;
+			grid-template-columns: minmax(0, 1fr);
+			gap: 12px;
+		}
+		.settings > .settings__group--half {
+			grid-column: 1 / -1;
 		}
 		.settings__group {
-			grid-template-columns: 1fr;
 			gap: 14px;
-			padding: 22px 0;
+			padding: 16px;
 		}
+
 		.settings .field__input {
 			font-size: 16px;
 			min-height: 44px;
@@ -869,18 +944,28 @@
 		.settings :global(.btn) {
 			min-height: 44px;
 		}
-		.settings__danger {
-			padding: 14px;
-		}
 		.settings__title {
 			font-size: 22px;
 		}
 	}
-	.settings__stat__value {
-		overflow-wrap: anywhere;
+	.newsroom-form,
+	.password-form {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 16px 20px;
+		max-width: none;
 	}
-	.newsroom-form {
-		max-width: 680px;
+	.password-form {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	.newsroom-form .field,
+	.password-form .field {
+		margin-bottom: 0;
+	}
+	.newsroom-form .field--wide,
+	.settings__form-actions,
+	.settings__form .settings__msg {
+		grid-column: 1 / -1;
 	}
 	.newsroom-form .field__hint {
 		margin: 0;
@@ -897,13 +982,30 @@
 		font-family: var(--font-mono);
 		font-size: 12.5px;
 	}
+	/* The danger card is the box; inside, copy on the left and the typed
+	 * confirmation plus button on the right. */
 	.settings__danger {
-		border: 1px solid color-mix(in srgb, var(--flag-500) 22%, transparent);
-		border-radius: var(--radius-lg);
-		padding: 18px;
-		max-width: 520px;
-		background: color-mix(in srgb, var(--flag-50) 60%, var(--bg-surface));
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-template-areas:
+			'title field'
+			'copy field'
+			'msg msg';
+		column-gap: 32px;
+		align-items: start;
 	}
+	.settings__danger__title { grid-area: title; }
+	.settings__danger__copy { grid-area: copy; }
+	.settings__danger__field {
+		grid-area: field;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: end;
+		gap: 6px 8px;
+		margin: 0;
+	}
+	.settings__danger__field .field__label { grid-column: 1 / -1; }
+	.settings__danger .settings__msg { grid-area: msg; }
 	.settings__danger__title {
 		font-family: var(--font-body);
 		font-size: 15px;
@@ -985,6 +1087,23 @@
 		}
 		.settings__confirm-actions :global(.btn) {
 			width: 100%;
+		}
+	}
+	/* Phone: one column inside the cards too (kept last so it wins over the
+	 * two-column grids above). */
+	@media (max-width: 760px) {
+		.newsroom-form,
+		.password-form {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.settings__danger {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas: 'title' 'copy' 'field' 'msg';
+			row-gap: 4px;
+		}
+		.settings__danger__field {
+			grid-template-columns: minmax(0, 1fr);
+			margin-top: 10px;
 		}
 	}
 </style>
