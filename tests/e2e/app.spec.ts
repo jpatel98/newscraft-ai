@@ -710,9 +710,10 @@ test.describe('keyboard navigation and dialog focus', () => {
 
 		await page.goto('/');
 		await expect(page.locator('.shell')).toHaveAttribute('data-ready', 'true');
-		await page.getByRole('button', { name: 'Search threads' }).click();
+		// Desktop keeps the sidebar open, so its search field is right there.
 		const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
-		const search = sidebar.getByRole('combobox', { name: 'Search your threads' });
+		const search = sidebar.getByRole('combobox', { name: 'Search your chats' });
+		await search.click();
 		await expect(search).toBeFocused();
 
 		const query = `A11y ${suffix}`;

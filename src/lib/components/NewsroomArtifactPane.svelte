@@ -250,7 +250,7 @@
 		background: var(--bg-surface);
 		color: var(--fg-1);
 		font-weight: 600;
-		box-shadow: 0 0 0 1px var(--border-soft), 0 1px 2px rgba(14, 14, 13, 0.08);
+		box-shadow: 0 0 0 1px var(--border-soft), 0 1px 2px rgba(15, 18, 25, 0.08);
 	}
 	.artifact-pane__format:disabled {
 		cursor: default;
@@ -342,7 +342,7 @@
 	@media (hover: hover) {
 		.artifact-pane__icon:hover { background: var(--bg-raised); color: var(--fg-1); }
 		.artifact-pane__button:hover:not(:disabled):not(.artifact-pane__button--done) { border-color: var(--border-strong); background: var(--bg-raised); }
-		.artifact-pane__format:hover:not(:disabled):not(.artifact-pane__format--active) { background: rgba(14, 14, 13, 0.04); color: var(--fg-1); }
+		.artifact-pane__format:hover:not(:disabled):not(.artifact-pane__format--active) { background: rgba(15, 18, 25, 0.04); color: var(--fg-1); }
 	}
 	.artifact-pane__icon:active,
 	.artifact-pane__button:active:not(:disabled),

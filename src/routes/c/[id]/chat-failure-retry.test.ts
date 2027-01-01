@@ -31,7 +31,7 @@ describe('chat failure retry UI', () => {
 		expect(titleSource).toContain('automaticTitle = title;');
 		expect(titleSource).not.toContain('invalidateAll');
 		expect(pageSource).toContain('selectConversationDisplayTitle(');
-		expect(pageSource).toContain("<title>{conversationTitle || 'Untitled thread'} · NewsCraft</title>");
+		expect(pageSource).toContain("<title>{conversationTitle || 'Untitled chat'} · NewsCraft</title>");
 	});
 	it('renders safe stream failures without raw thrown details', () => {
 		expect(pageSource).toContain('const message = streamFailureMessage(e);');

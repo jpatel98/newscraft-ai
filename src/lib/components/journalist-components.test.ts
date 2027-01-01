@@ -38,7 +38,8 @@ describe('journalist trust components', () => {
 		expect(thread).toContain('parseToolMetadata(message.toolCalls).citations');
 		expect(thread).toContain('activeAssistant ? chat.citations : []');
 		expect(thread).toContain('<SourceDisclosure sources={answerSources} />');
-		expect(thread).toContain("{latestReadySources.length} source{latestReadySources.length === 1 ? '' : 's'}");
+		expect(thread).toContain("latestReadySources.length === 0 ? 'No sources'");
+		expect(thread).toContain("`${latestReadySources.length} source${latestReadySources.length === 1 ? '' : 's'}`");
 		expect(disclosure).toContain('{#if sources.length > 0}');
 		expect(disclosure).toContain('{shortSourceDateLabel(source.publicationDate)}');
 		expect(markdown).toContain('outletLabel(records[0].domain)');

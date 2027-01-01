@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { displayConversationTitle } from '$lib/utils/conversation-title-display';
 	import { goto } from '$app/navigation';
 	import { tick } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
@@ -48,16 +49,16 @@
 
 	type Row =
 		| { kind: 'cmd'; item: Cmd; section: 'Commands' }
-		| { kind: 'thread'; item: Conversation; section: 'Threads' };
+		| { kind: 'thread'; item: Conversation; section: 'Chats' };
 
 	const rows = $derived.by<Row[]>(() => {
 		const cmdHits = fuzzyRank(query, commands, (c) => c.label).filter((h) => h.item.enabled);
 		const threadHits = query
-			? fuzzyRank(query, conversations, (c) => c.title || 'Untitled thread')
+			? fuzzyRank(query, conversations, (c) => displayConversationTitle(c.title))
 			: conversations.map((item) => ({ item, score: 0 }));
 		const out: Row[] = [];
 		for (const h of cmdHits) out.push({ kind: 'cmd', item: h.item, section: 'Commands' });
-		for (const h of threadHits) out.push({ kind: 'thread', item: h.item, section: 'Threads' });
+		for (const h of threadHits) out.push({ kind: 'thread', item: h.item, section: 'Chats' });
 		return out.slice(0, 50);
 	});
 
@@ -146,7 +147,7 @@
 				bind:value={query}
 				type="text"
 				class="cmdk__input"
-				placeholder="Type a command or search threads…"
+				placeholder="Type a command or search chats…"
 				autocomplete="off"
 				spellcheck="false"
 				aria-label="Command palette search"
@@ -186,7 +187,7 @@
 					>
 						<span class="cmdk__row__icon" aria-hidden="true">{row.kind === 'cmd' ? '›' : '#'}</span>
 						<span class="cmdk__row__label">
-							{row.kind === 'cmd' ? row.item.label : row.item.title || 'Untitled thread'}
+							{row.kind === 'cmd' ? row.item.label : displayConversationTitle(row.item.title)}
 						</span>
 						{#if row.kind === 'cmd' && row.item.hint}
 							<span class="cmdk__row__hint">{row.item.hint}</span>
@@ -213,7 +214,7 @@
 		background: var(--bg-surface);
 		border: 1px solid var(--border-soft);
 		border-radius: var(--radius-lg);
-		box-shadow: var(--shadow-pop), 0 24px 48px -16px rgba(14, 14, 13, 0.24);
+		box-shadow: var(--shadow-pop), 0 24px 48px -16px rgba(15, 18, 25, 0.24);
 		width: 620px;
 		max-width: 100%;
 		max-height: 70vh;

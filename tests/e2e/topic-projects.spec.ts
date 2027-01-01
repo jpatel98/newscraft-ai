@@ -11,7 +11,9 @@ for (const mobile of [false, true]) {
  test(`projects create rename move ungroup reload and new chat (${mobile ? 'mobile' : 'desktop'})`, async ({ page }) => {
   if (mobile) await page.setViewportSize({ width: 390, height: 844 });
   await login(page);
-  await page.getByRole('button', { name: 'Toggle sidebar' }).first().click();
+  // Desktop starts with the sidebar open; the phone drawer starts closed.
+  if (mobile) await page.getByRole('button', { name: 'Toggle sidebar' }).first().click();
+  await expect(page.getByRole('complementary', { name: 'Sidebar' })).toBeVisible();
   await page.goto('/projects');
   const name = `Carney ${Date.now()}`;
   await page.getByLabel('New folder name').fill(name);

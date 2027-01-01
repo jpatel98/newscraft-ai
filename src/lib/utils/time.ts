@@ -14,7 +14,7 @@ export function formatShortTime(ts: number): string {
 	const d = validDate(ts);
 	if (!d) return '';
 	return new Intl.DateTimeFormat(undefined, {
-		hour: '2-digit',
+		hour: 'numeric',
 		minute: '2-digit'
 	}).format(d);
 }
@@ -27,7 +27,7 @@ export function formatRelativeTime(ts: number, now = Date.now()): string {
 		return new Intl.DateTimeFormat(undefined, {
 			month: 'short',
 			day: 'numeric',
-			hour: '2-digit',
+			hour: 'numeric',
 			minute: '2-digit'
 		}).format(d);
 	}

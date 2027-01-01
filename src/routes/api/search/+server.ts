@@ -77,7 +77,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		collected.push({
 			...row,
 			role: 'thread',
-			snippet: markSearchSnippet(row.conversationTitle || 'Untitled thread', terms)
+			snippet: markSearchSnippet(row.conversationTitle || 'Untitled chat', terms)
 		});
 	}
 

@@ -146,13 +146,13 @@
 				<dt>New line</dt>
 				<dd><kbd>Shift</kbd> <kbd>Enter</kbd></dd>
 
-				<dt>New thread</dt>
+				<dt>New chat</dt>
 				<dd><kbd>⌘</kbd> <kbd>Shift</kbd> <kbd>O</kbd></dd>
 
 				<dt>Reuse last prompt</dt>
 				<dd><kbd>↑</kbd></dd>
 
-				<dt>Previous / next thread</dt>
+				<dt>Previous / next chat</dt>
 				<dd><kbd>⌘</kbd> <kbd>[</kbd> / <kbd>]</kbd></dd>
 
 				<dt>Abort current reply</dt>

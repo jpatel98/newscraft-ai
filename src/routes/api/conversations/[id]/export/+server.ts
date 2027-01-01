@@ -38,7 +38,7 @@ export const GET: RequestHandler = async ({ params, url, locals }) => {
 
 	if (format === 'md') {
 		const lines: string[] = [];
-		lines.push(`# ${convo.title || 'Untitled thread'}`);
+		lines.push(`# ${convo.title || 'Untitled chat'}`);
 		lines.push('');
 		for (const m of messages) {
 			lines.push(`**${speakerName(m.role)}** (${fmtTime(m.createdAt)})`);
