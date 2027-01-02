@@ -62,7 +62,7 @@
 		</button>
 
 		<a class="auth-link" href="/forgot">Forgot your password?</a>
-		<a class="auth-link" href="/signup">New to NewsCraft? Create an account</a>
+		<a class="auth-link" href={next === '/' ? '/signup' : `/signup?next=${encodeURIComponent(next)}`}>New to NewsCraft? Create an account</a>
 
 		{#if form?.error}
 			<div id="login-error" class="field__error" role="alert" aria-live="assertive">

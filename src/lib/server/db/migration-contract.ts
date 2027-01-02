@@ -35,7 +35,8 @@ export const MIGRATION_VERSIONS = [
 	'0025_conversation_transcripts',
 	'0026_rename_agent_runs',
 	'0027_project_evidence',
-	'0028_rate_limits'
+	'0028_rate_limits',
+	'0029_station_invites'
 ] as const;
 
 /** Versions represented by the legacy runtime-created schema. */

@@ -3,6 +3,7 @@ import type { Actions } from './$types';
 import { authBackend } from '$lib/server/auth/backend';
 import { isValidEmail, normalizeEmail } from '$lib/server/auth/account-input';
 import { checkRateLimit } from '$lib/server/rate-limit';
+import { safeNextPath } from '$lib/utils/safe-next';
 
 export const actions: Actions = {
     default: async ({ request, cookies, getClientAddress, url }) => {
@@ -15,7 +16,6 @@ export const actions: Actions = {
         if (!isValidEmail(email) || !password) return fail(400, { email, error: 'Enter your email and password.' });
         try { await (await authBackend()).signIn(email, password, cookies); }
         catch (cause) { return fail(isHttpError(cause) ? cause.status : 503, { email, error: 'Sign-in failed. Check your email, password, and any email confirmation.' }); }
-        const safeNext = next.startsWith('/') && !/^\/[/\\]/.test(next) && !/[\u0000-\u0020\u007f\\]/u.test(next) ? next : '/';
-        throw redirect(303, safeNext);
+        throw redirect(303, safeNextPath(next));
     }
 };

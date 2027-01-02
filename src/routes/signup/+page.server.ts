@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { authBackend } from '$lib/server/auth/backend';
 import { isValidEmail, normalizeDisplayName, normalizeEmail } from '$lib/server/auth/account-input';
 import { checkRateLimit } from '$lib/server/rate-limit';
+import { safeNextPath } from '$lib/utils/safe-next';
 
 export const load: PageServerLoad = async ({ locals }) => {
     if (locals.user) throw redirect(303, '/');
@@ -15,6 +16,7 @@ export const actions: Actions = {
         const name = normalizeDisplayName(String(data.get('name') ?? ''));
         const email = normalizeEmail(String(data.get('email') ?? ''));
         const password = String(data.get('password') ?? '');
+        const next = safeNextPath(String(data.get('next') ?? url.searchParams.get('next') ?? '/'));
         const confirm = String(data.get('confirm') ?? '');
         const form = { name, email };
         if (name.length < 1 || name.length > 80) return fail(400, { ...form, error: 'Enter a name between 1 and 80 characters.' });
@@ -31,6 +33,6 @@ export const actions: Actions = {
             return fail(isHttpError(cause) ? cause.status : 503, { ...form, error: 'Could not create your account. Try again.' });
         }
         if (!signedIn) return { ...form, message: 'Check your email to confirm your account. Open the link in this browser, then sign in.' };
-        throw redirect(303, '/');
+        throw redirect(303, next);
     }
 };

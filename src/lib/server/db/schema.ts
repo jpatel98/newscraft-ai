@@ -70,6 +70,29 @@ export const organizationMembers = pgTable(
 	})
 );
 
+export const organizationInvites = pgTable(
+	'organization_invites',
+	{
+		id: text('id').primaryKey(),
+		orgId: text('org_id')
+			.notNull()
+			.references(() => organizations.id, { onDelete: 'cascade' }),
+		tokenHash: text('token_hash').notNull(),
+		role: text('role', { enum: ['admin', 'member'] }).notNull().default('member'),
+		label: text('label').notNull().default(''),
+		createdBy: text('created_by').references(() => accounts.id, { onDelete: 'set null' }),
+		createdAt: timestampMs('created_at').notNull(),
+		expiresAt: timestampMs('expires_at').notNull(),
+		acceptedBy: text('accepted_by').references(() => accounts.id, { onDelete: 'set null' }),
+		acceptedAt: timestampMs('accepted_at'),
+		revokedAt: timestampMs('revoked_at')
+	},
+	(t) => ({
+		tokenHashUnique: uniqueIndex('organization_invites_token_hash_unique').on(t.tokenHash),
+		orgIdx: index('organization_invites_org_idx').on(t.orgId, t.createdAt)
+	})
+);
+
 export const newsroomProfiles = pgTable('newsroom_profiles', {
 	orgId: text('org_id')
 		.primaryKey()

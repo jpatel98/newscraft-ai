@@ -86,13 +86,20 @@ export async function ensureDefaultOrganization(): Promise<string> {
 }
 
 /**
+ * Returns the organization (station) this account works in now, and makes sure
+ * its personal organization exists first.
+ *
+ * Every account owns `org_<account id>`. That is its station until it joins
+ * someone else's with an invite link (see stations.ts); then the shared one is
+ * returned. New rows are tagged with this id; reads stay scoped by account.
  * Account creation is an ordinary user mutation. It ensures only the new
  * account's membership; organization-wide data repair belongs to 0014 and is
- * never repeated on a normal request.
+ * never repeated on a normal request. The role argument is kept for older
+ * callers: an account always owns its personal organization.
  */
 export async function ensureDefaultOrganizationForAccount(
 	accountId: string,
-	role: 'owner' | 'admin' | 'member' = 'member'
+	_role: 'owner' | 'admin' | 'member' = 'owner'
 ): Promise<string> {
 	if (!accountId) return ensureDefaultOrganization();
 	const orgId = `org_${accountId}`;
@@ -104,16 +111,16 @@ export async function ensureDefaultOrganizationForAccount(
 	`;
 	await sql`
 		INSERT INTO organization_members (id, org_id, account_id, role, created_at, updated_at)
-		VALUES (${`${orgId}:${accountId}`}, ${orgId}, ${accountId}, ${role}, ${now}, ${now})
-		ON CONFLICT (account_id, org_id) DO UPDATE
-		SET
-			role = CASE
-				WHEN organization_members.role = 'owner' THEN organization_members.role
-				ELSE EXCLUDED.role
-			END,
-			updated_at = EXCLUDED.updated_at
+		VALUES (${`${orgId}:${accountId}`}, ${orgId}, ${accountId}, 'owner', ${now}, ${now})
+		ON CONFLICT (account_id, org_id) DO NOTHING
 	`;
-	return orgId;
+	const [shared] = await sql<Array<{ org_id: string }>>`
+		SELECT org_id FROM organization_members
+		WHERE account_id = ${accountId} AND org_id <> ${orgId} AND org_id <> ${DEFAULT_ORGANIZATION_ID}
+		ORDER BY created_at DESC
+		LIMIT 1
+	`;
+	return shared?.org_id ?? orgId;
 }
 
 let migrated: Promise<void> | null = null;

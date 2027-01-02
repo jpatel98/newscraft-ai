@@ -60,6 +60,7 @@ import {
 } from '@newscraft/shared';
 import { listStoryClaims } from '$lib/server/db/story-claims';
 import { getNewsroomProfile } from '$lib/server/documents/profiles';
+import { stationIdForAccount } from '$lib/server/db/stations';
 import {
 	buildNewsroomContext,
 	RECENT_THREAD_WINDOW_MS
@@ -317,7 +318,9 @@ async function requestResearchContext(input: {
 	if (input.orgId) {
 		try {
 			const [profile, recentThreads] = await Promise.all([
-				getNewsroomProfile(input.orgId),
+				// The profile is the station's as it is now: a producer who joined or
+				// left a station gets that station's house settings in older chats too.
+				stationIdForAccount(input.accountId).then((stationId) => getNewsroomProfile(stationId)),
 				// Thread subjects only enrich the context; never fail the request on them.
 				listRecentConversationSubjects(
 					input.accountId,
