@@ -10,3 +10,9 @@ export function selectConversationDisplayTitle(
 	if (sidebarTitle && sidebarTitle !== '(untitled)') return sidebarTitle;
 	return automaticTitle ?? pageTitle ?? '';
 }
+
+/** What a person sees for a chat with no title yet (the DB stores '(untitled)'). */
+export function displayConversationTitle(title: string | null | undefined): string {
+	const trimmed = title?.trim();
+	return !trimmed || trimmed === '(untitled)' ? 'Untitled chat' : trimmed;
+}

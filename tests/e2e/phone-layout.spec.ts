@@ -37,7 +37,7 @@ test('on a phone the chat title shares the toolbar row and Use answer opens a bo
 	const title = (await page.locator('.thread-header .pane__header__title').boundingBox())!;
 	expect(title.y).toBeLessThan(cmdbar.y + cmdbar.height);
 	expect(title.x).toBeGreaterThanOrEqual(cmdbar.x + cmdbar.width);
-	await expect(page.getByRole('button', { name: 'Search threads' })).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Search chats' })).toBeHidden();
 
 	await page.getByTestId('answer-utility-bar').getByRole('button', { name: /use answer/i }).click();
 	const menu = page.getByRole('menu', { name: 'Use answer as' });

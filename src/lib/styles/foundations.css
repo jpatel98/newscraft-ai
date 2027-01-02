@@ -18,19 +18,21 @@
      Newsprint neutrals + cobalt accent + functional semantics.
      ============================================================ */
 
-  /* Ink (neutrals — warm-ish, not pure gray, to feel printed) */
+  /* Ink (neutrals). Cool slate greys since 2027-01-01, so the main pane
+     belongs with the navy rail; the old warm "newsprint" cream read as a
+     different app beside it. Same lightness steps as before. */
   --ink-0:  #FFFFFF;
-  --ink-25: #FBFAF7;   /* page bg, "newsprint" */
-  --ink-50: #F4F2EC;   /* surface raised */
-  --ink-100:#E9E6DD;   /* hairline / divider on cream */
-  --ink-200:#D6D2C6;
-  --ink-300:#B5B0A2;
-  --ink-400:#8A8676;
-  --ink-500:#5E5B50;
-  --ink-600:#3F3D36;
-  --ink-700:#2A2925;
-  --ink-800:#1A1A18;
-  --ink-900:#0E0E0D;   /* "ink" — primary text */
+  --ink-25: #F8F9FB;   /* page bg */
+  --ink-50: #F2F4F7;   /* surface raised */
+  --ink-100:#E4E7EC;   /* hairline / divider */
+  --ink-200:#D0D5DD;
+  --ink-300:#AEB5C1;
+  --ink-400:#7F8797;
+  --ink-500:#596172;
+  --ink-600:#3B4252;
+  --ink-700:#282E3A;
+  --ink-800:#181C24;
+  --ink-900:#0F1219;   /* "ink" — primary text */
 
   /* Cobalt — primary accent */
   --cobalt-50: #EAF0FE;
@@ -160,9 +162,9 @@
      ============================================================ */
   --shadow-0: none;
   --shadow-hairline: inset 0 0 0 1px var(--border-default);
-  --shadow-1: 0 1px 0 0 rgba(14, 14, 13, 0.04), 0 0 0 1px rgba(14, 14, 13, 0.06);
-  --shadow-2: 0 2px 8px -2px rgba(14, 14, 13, 0.10), 0 0 0 1px rgba(14, 14, 13, 0.06);
-  --shadow-3: 0 12px 32px -8px rgba(14, 14, 13, 0.18), 0 0 0 1px rgba(14, 14, 13, 0.06);
+  --shadow-1: 0 1px 0 0 rgba(15, 18, 25, 0.04), 0 0 0 1px rgba(15, 18, 25, 0.06);
+  --shadow-2: 0 2px 8px -2px rgba(15, 18, 25, 0.10), 0 0 0 1px rgba(15, 18, 25, 0.06);
+  --shadow-3: 0 12px 32px -8px rgba(15, 18, 25, 0.18), 0 0 0 1px rgba(15, 18, 25, 0.06);
   --shadow-focus: 0 0 0 3px var(--cobalt-100);
 
   /* ============================================================
@@ -179,10 +181,10 @@
      soft borders, soft elevation, rounded corners, deep navy rail. */
   --rule-ink: 1px solid var(--border-default);
   --rule-ink-thin: 1px solid var(--border-soft);
-  --shadow-print: 0 1px 2px rgba(14, 14, 13, 0.06), 0 4px 12px -4px rgba(14, 14, 13, 0.10);
-  --shadow-print-sm: 0 1px 2px rgba(14, 14, 13, 0.06);
-  --shadow-print-hover: 0 2px 4px rgba(14, 14, 13, 0.06), 0 10px 24px -8px rgba(14, 14, 13, 0.16);
-  --shadow-pop: 0 0 0 1px rgba(14, 14, 13, 0.08), 0 8px 24px -6px rgba(14, 14, 13, 0.18);
+  --shadow-print: 0 1px 2px rgba(15, 18, 25, 0.06), 0 4px 12px -4px rgba(15, 18, 25, 0.10);
+  --shadow-print-sm: 0 1px 2px rgba(15, 18, 25, 0.06);
+  --shadow-print-hover: 0 2px 4px rgba(15, 18, 25, 0.06), 0 10px 24px -8px rgba(15, 18, 25, 0.16);
+  --shadow-pop: 0 0 0 1px rgba(15, 18, 25, 0.08), 0 8px 24px -6px rgba(15, 18, 25, 0.18);
   --radius-sm: 6px;    /* buttons, inputs, chips */
   --radius-md: 8px;    /* cards, menus, message hover */
   --radius-lg: 12px;   /* composer, dialogs, panes on phone sheets */

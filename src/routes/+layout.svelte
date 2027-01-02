@@ -24,6 +24,7 @@
 	import SystemPromptEditor from '$lib/components/SystemPromptEditor.svelte';
 	import { groupByDate } from '$lib/utils/group-by-date';
 	import { formatRelativeTime } from '$lib/utils/time';
+	import { displayConversationTitle as displayTitle } from '$lib/utils/conversation-title-display';
 	import { matchesAllTokens, searchTokens } from '$lib/utils/search-dedupe';
 	import { CONVERSATIONS_DEPENDENCY } from '$lib/utils/load-dependencies';
 
@@ -54,7 +55,11 @@
 
 	let paletteOpen = $state(false);
 	let shellReady = $state(false);
-	let drawerOpen = $state(false);
+	// Desktop: the rail sits open beside the page, like a workspace sidebar, and
+	// remembers when the person closes it. Phone: it is a drawer, closed by default.
+	const RAIL_COOKIE = 'nc_rail';
+	let railClosedPref = initialRailClosed();
+	let drawerOpen = $state(initialDrawerOpen());
 	let isMobile = $state(false);
 	let drawerToggleButton = $state<HTMLButtonElement | null>(null);
 	let keyboardOpen = $state(false);
@@ -78,16 +83,32 @@
 	);
 	const groups = $derived(groupByDate(unfiled, Date.now()));
 
+	function initialRailClosed() {
+		return Boolean((data as { railClosed?: boolean }).railClosed);
+	}
+
+	function initialDrawerOpen() {
+		return !initialRailClosed() && !(data as { likelyPhone?: boolean }).likelyPhone;
+	}
+
+	function rememberRail(open: boolean) {
+		if (isMobile) return;
+		railClosedPref = !open;
+		document.cookie = `${RAIL_COOKIE}=${open ? 'open' : 'closed'}; path=/; max-age=31536000; samesite=lax`;
+	}
+
 	function toggleDrawer() {
 		if (drawerOpen) {
 			closeDrawer();
 			return;
 		}
 		drawerOpen = true;
+		rememberRail(true);
 	}
 
 	function closeDrawer() {
 		drawerOpen = false;
+		rememberRail(false);
 		void tick().then(() => drawerToggleButton?.focus());
 	}
 
@@ -97,6 +118,7 @@
 
 	async function openDrawerForSearch() {
 		drawerOpen = true;
+		rememberRail(true);
 		await tick();
 		searchInput?.focus();
 	}
@@ -157,8 +179,16 @@
 		const mq = window.matchMedia('(max-width: 760px)');
 		let restingViewportHeight = 0;
 
+		let layoutKnown = false;
 		const applyMobile = () => {
+			const wasMobile = isMobile;
 			isMobile = mq.matches;
+			// Crossing the phone breakpoint (or the first measurement) resets the
+			// rail to that layout's default: drawer closed, desktop rail as remembered.
+			if (!layoutKnown || wasMobile !== isMobile) {
+				drawerOpen = isMobile ? false : !railClosedPref;
+				layoutKnown = true;
+			}
 			if (!isMobile) {
 				keyboardOpen = false;
 				visualViewportHeight = '100dvh';
@@ -695,7 +725,7 @@
 	}
 
 	function markLocalSnippet(text: string, tokens: string[]): string {
-		const escaped = escapeHtml(text || 'Untitled thread');
+		const escaped = escapeHtml(text || 'Untitled chat');
 		if (tokens.length === 0) return escaped;
 		const pattern = new RegExp(
 			`(${tokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`,
@@ -712,10 +742,10 @@
 			.slice(0, 20)
 			.map((c) => ({
 				conversationId: c.id,
-				conversationTitle: c.title || '(untitled)',
+				conversationTitle: displayTitle(c.title),
 				messageId: '',
 				role: 'thread',
-				snippet: markLocalSnippet(c.title || '(untitled)', tokens),
+				snippet: markLocalSnippet(displayTitle(c.title), tokens),
 				createdAt: c.updatedAt
 			}));
 	}
@@ -852,8 +882,8 @@
 			<button
 				type="button"
 				class="cmdbar__btn cmdbar__btn--search"
-				aria-label="Search threads"
-				title="Search threads"
+				aria-label="Search chats"
+				title="Search chats"
 				onclick={openDrawerForSearch}
 			>
 				<Search size="16" strokeWidth={1.7} />
@@ -925,10 +955,10 @@
 					onkeydown={onSearchKeydown}
 					type="text"
 					class="sidebar__search__input"
-					placeholder="Search your threads..."
+					placeholder="Search your chats..."
 					autocomplete="off"
 					spellcheck="false"
-					aria-label="Search your threads"
+					aria-label="Search your chats"
 					role="combobox"
 					aria-autocomplete="list"
 					aria-expanded={searchActive}
@@ -986,7 +1016,7 @@
 						>
 							<div class="sidebar__hit__head">
 								<span class="sidebar__hit__role">{r.role === 'thread' ? 'thread' : r.role}</span>
-								<span class="sidebar__hit__title">{r.conversationTitle || 'Untitled thread'}</span>
+								<span class="sidebar__hit__title">{r.conversationTitle || 'Untitled chat'}</span>
 								<span class="sidebar__hit__time">{formatRelativeTime(r.createdAt)}</span>
 							</div>
 							<div class="sidebar__hit__snippet">
@@ -1186,7 +1216,7 @@
 					bind:this={renameInput}
 					bind:value={renameDraft}
 					class="sidebar__rename"
-					aria-label="Thread title"
+					aria-label="Chat title"
 					maxlength="200"
 					onkeydown={(e) => {
 						if (e.key === 'Enter') {
@@ -1227,7 +1257,7 @@
 						fill="currentColor"
 					/>
 				{/if}
-				<span class="sidebar__row__name">{c.title || 'Untitled thread'}</span>
+				<span class="sidebar__row__name">{displayTitle(c.title)}</span>
 				<span class="sidebar__row__time">{formatRelativeTime(c.updatedAt)}</span>
 			</a>
 			<button

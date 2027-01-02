@@ -36,7 +36,7 @@
 		color: var(--fg-1);
 		text-align: left;
 		cursor: pointer;
-		box-shadow: 0 1px 2px rgba(14, 14, 13, 0.04);
+		box-shadow: 0 1px 2px rgba(15, 18, 25, 0.04);
 		-webkit-tap-highlight-color: transparent;
 		transition:
 			background var(--dur-fast) var(--ease-std),

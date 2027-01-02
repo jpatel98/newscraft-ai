@@ -395,7 +395,7 @@
 			animation: nc-slide-up var(--dur-slow) var(--ease-emphasized) both;
 			border: 0;
 			border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-			box-shadow: 0 -1px 0 rgba(14, 14, 13, 0.06), 0 -12px 32px -8px rgba(14, 14, 13, 0.22);
+			box-shadow: 0 -1px 0 rgba(15, 18, 25, 0.06), 0 -12px 32px -8px rgba(15, 18, 25, 0.22);
 			padding: 8px 16px max(18px, env(safe-area-inset-bottom));
 		}
 

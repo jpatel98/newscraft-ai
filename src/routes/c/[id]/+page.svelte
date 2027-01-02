@@ -1677,13 +1677,13 @@ import type { ArtifactDetail, ArtifactSummary } from '$lib/types/artifacts';
 </script>
 
 <svelte:head>
-	<title>{conversationTitle || 'Untitled thread'} · NewsCraft</title>
+	<title>{conversationTitle || 'Untitled chat'} · NewsCraft</title>
 </svelte:head>
 
 <header class="pane__header thread-header">
 	<div class="thread-header__text">
 		<div class="pane__header__title">
-			{conversationTitle || 'Untitled thread'}
+			{conversationTitle || 'Untitled chat'}
 		</div>
 		<div class="pane__header__topic">{topic}</div>
 	</div>

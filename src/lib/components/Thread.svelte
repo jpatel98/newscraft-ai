@@ -676,7 +676,7 @@
 			aria-label="Latest answer actions"
 		>
 			<div class="answer-utility__trust">
-				<span>{latestReadySources.length} source{latestReadySources.length === 1 ? '' : 's'}</span>
+				<span>{latestReadySources.length === 0 ? 'No sources' : `${latestReadySources.length} source${latestReadySources.length === 1 ? '' : 's'}`}</span>
 				{#if latestPrimaryCount > 0}
 					<span aria-hidden="true">·</span>
 					<span>{latestPrimaryCount} primary</span>

@@ -20,7 +20,7 @@
 <svelte:head><title>Move conversation · NewsCraft</title></svelte:head>
 <main class="projects-page">
  <a class="project-back" href={`/c/${data.conversation.id}`}>Back to conversation</a>
- <h1>Move to folder</h1><p>{data.conversation.title || '(untitled)'}</p>
+ <h1>Move to folder</h1><p>{!data.conversation.title || data.conversation.title === '(untitled)' ? 'Untitled chat' : data.conversation.title}</p>
  <p class="project-current">Current folder: <strong>{data.membership?.name ?? 'None'}</strong></p>
  <form onsubmit={save} class="project-form">
  <label for="destination">Folder</label><div><select id="destination" value={selected} onchange={event => selection = event.currentTarget.value} disabled={!ready || busy}>

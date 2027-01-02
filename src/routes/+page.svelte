@@ -11,6 +11,7 @@
 	} from 'lucide-svelte';
 	import Composer from '$lib/components/Composer.svelte';
 	import { formatRelativeTime } from '$lib/utils/time';
+	import { displayConversationTitle } from '$lib/utils/conversation-title-display';
 
 	let { data } = $props();
 
@@ -109,7 +110,7 @@
 			<div style:--i={2}>
 				<ShieldCheck size="18" strokeWidth={1.8} />
 				<h2>Prepare copy for review</h2>
-				<p>Draft a producer brief, intro, OC/VO, or interview questions. Refine in the thread, then copy or export as Markdown.</p>
+				<p>Draft a producer brief, intro, OC/VO, or interview questions. Refine it in the chat, then copy or export as Markdown.</p>
 			</div>
 		</section>
 	</main>
@@ -134,7 +135,7 @@
 				<section class="chat-start__recent" aria-labelledby="recent-work-title">
 					<div class="chat-start__section-head">
 						<h2 id="recent-work-title">Recent work</h2>
-						<span>{recentThreads.length} thread{recentThreads.length === 1 ? '' : 's'}</span>
+						<span>{recentThreads.length} chat{recentThreads.length === 1 ? '' : 's'}</span>
 					</div>
 					<div class="chat-start__recent-list">
 						{#each recentThreads as thread, i (thread.id)}
@@ -143,7 +144,7 @@
 									<MessageSquare size="16" strokeWidth={1.8} />
 								</span>
 								<span class="chat-start__recent-body">
-									<strong>{thread.title}</strong>
+									<strong>{displayConversationTitle(thread.title)}</strong>
 									<small>{formatRelativeTime(thread.updatedAt)}</small>
 								</span>
 								<ArrowUpRight size="16" strokeWidth={2} aria-hidden="true" />
