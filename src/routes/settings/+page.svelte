@@ -116,6 +116,141 @@
 		}
 	}
 
+	// --- Station ---
+	type StationRole = 'owner' | 'admin' | 'member';
+	type StationView = {
+		station: { id: string; name: string; role: StationRole; isPersonal: boolean; memberCount: number };
+		canManage: boolean;
+		members: Array<{ accountId: string; name: string; email: string; role: StationRole; joinedAt: number }>;
+		invites: Array<{ id: string; role: 'admin' | 'member'; label: string; createdAt: number; expiresAt: number; createdByName: string }>;
+	};
+	let stationView = $state<StationView | null>(null);
+	let stationHydrated = $state(false);
+	let stationName = $state('');
+	let stationBusy = $state(false);
+	let stationMsg = $state<{ kind: 'ok' | 'err'; text: string } | null>(null);
+	let inviteLabel = $state('');
+	let inviteRole = $state<'member' | 'admin'>('member');
+	let inviteLink = $state('');
+	let inviteCopied = $state(false);
+	let confirmRemove = $state<string | null>(null);
+	let confirmLeave = $state(false);
+
+	$effect(() => {
+		if (stationHydrated) return;
+		stationView = (data.station as StationView | null) ?? null;
+		stationName = stationView?.station.name ?? '';
+		stationHydrated = true;
+		if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('joined') === '1' && stationView) {
+			stationMsg = { kind: 'ok', text: `You joined ${stationView.station.name}.` };
+		}
+	});
+
+	const stationIsShared = $derived((stationView?.station.memberCount ?? 1) > 1 || stationView?.station.isPersonal === false);
+	const canEditNewsroom = $derived(!stationView || stationView.canManage);
+
+	async function stationRequest(url: string, init: RequestInit, okText?: string): Promise<any | null> {
+		stationBusy = true;
+		stationMsg = null;
+		try {
+			const response = await fetch(url, {
+				...init,
+				headers: { 'content-type': 'application/json', accept: 'application/json' }
+			});
+			const result = await response.json().catch(() => null);
+			if (!response.ok) {
+				stationMsg = { kind: 'err', text: result?.error || result?.message || 'That did not work. Try again.' };
+				return null;
+			}
+			if (okText) stationMsg = { kind: 'ok', text: okText };
+			return result;
+		} catch {
+			stationMsg = { kind: 'err', text: 'That did not work. Try again.' };
+			return null;
+		} finally {
+			stationBusy = false;
+		}
+	}
+
+	async function refreshStation() {
+		try {
+			const response = await fetch('/api/settings/station', { headers: { accept: 'application/json' } });
+			if (response.ok) {
+				stationView = await response.json();
+				stationName = stationView?.station.name ?? stationName;
+			}
+		} catch {
+			/* keep what is shown */
+		}
+	}
+
+	async function saveStationName(e: Event) {
+		e.preventDefault();
+		const result = await stationRequest('/api/settings/station', { method: 'PATCH', body: JSON.stringify({ name: stationName }) }, 'Station name saved.');
+		if (result) {
+			stationView = result;
+			stationName = result.station.name;
+		}
+	}
+
+	async function createStationInvite(e: Event) {
+		e.preventDefault();
+		inviteLink = '';
+		inviteCopied = false;
+		const result = await stationRequest('/api/settings/station/invites', { method: 'POST', body: JSON.stringify({ role: inviteRole, label: inviteLabel }) });
+		if (result?.url) {
+			inviteLink = result.url;
+			inviteLabel = '';
+			await refreshStation();
+		}
+	}
+
+	async function copyInviteLink() {
+		try {
+			await navigator.clipboard.writeText(inviteLink);
+			inviteCopied = true;
+		} catch {
+			inviteCopied = false;
+		}
+	}
+
+	async function cancelInvite(id: string) {
+		if (await stationRequest(`/api/settings/station/invites/${encodeURIComponent(id)}`, { method: 'DELETE' }, 'Invite link cancelled.')) {
+			await refreshStation();
+		}
+	}
+
+	async function changeMemberRole(accountId: string, role: string) {
+		if (await stationRequest(`/api/settings/station/members/${encodeURIComponent(accountId)}`, { method: 'PATCH', body: JSON.stringify({ role }) }, 'Role changed.')) {
+			await refreshStation();
+		}
+	}
+
+	async function removeStationMember(accountId: string) {
+		confirmRemove = null;
+		if (await stationRequest(`/api/settings/station/members/${encodeURIComponent(accountId)}`, { method: 'DELETE' }, 'Removed from the station.')) {
+			await refreshStation();
+		}
+	}
+
+	async function leaveCurrentStation() {
+		confirmLeave = false;
+		if (await stationRequest('/api/settings/station/leave', { method: 'POST' })) {
+			await invalidateAll();
+			await refreshStation();
+			stationMsg = { kind: 'ok', text: 'You left the station. You are back in your own.' };
+		}
+	}
+
+	function roleLabel(role: StationRole): string {
+		return role === 'owner' ? 'Owner' : role === 'admin' ? 'Admin' : 'Member';
+	}
+
+	function expiresIn(expiresAt: number): string {
+		const days = Math.max(0, Math.ceil((expiresAt - Date.now()) / 86_400_000));
+		return days <= 1 ? 'expires within a day' : `expires in ${days} days`;
+	}
+
 	// --- Change password ---
 	let pwCurrent = $state('');
 	let pwNew = $state('');
@@ -264,13 +399,144 @@
 			</div>
 			</section>
 
-			<section class="settings__group" style:--i={1} aria-labelledby="settings-newsroom">
+		{#if stationView}
+			<section class="settings__group" id="station" style:--i={1} aria-labelledby="settings-station">
+				<div class="settings__group__head">
+					<h2 id="settings-station" class="settings__group__title">Station</h2>
+					<p class="settings__group__copy">
+						People in your station share its name and newsroom profile. Each person's chats, Story ledgers, transcripts and folders stay private to them.
+					</p>
+				</div>
+				<div class="settings__section-body station">
+					{#if stationView.canManage}
+						<form class="station__name" onsubmit={saveStationName}>
+							<div class="field">
+								<label class="field__label" for="station-name">Station name</label>
+								<input id="station-name" class="field__input" type="text" maxlength="80" required bind:value={stationName} />
+							</div>
+							<button type="submit" class="btn btn--ghost" disabled={stationBusy || !stationName.trim() || stationName.trim() === stationView.station.name}>Save name</button>
+						</form>
+					{:else}
+						<div class="settings__section-title">{stationView.station.name}</div>
+					{/if}
+
+					<div>
+						<div class="settings__section-title">People ({stationView.members.length})</div>
+						<ul class="station__members" aria-label="People in this station">
+							{#each stationView.members as member (member.accountId)}
+								<li class="station__member">
+									<div class="station__member__text">
+										<span class="station__member__name">{member.name || member.email}{member.accountId === data.user?.id ? ' (you)' : ''}</span>
+										<span class="station__member__email">{member.email}</span>
+									</div>
+									{#if stationView.station.role === 'owner' && member.role !== 'owner'}
+										<select
+											class="field__input station__role"
+											aria-label={`Role for ${member.name || member.email}`}
+											value={member.role}
+											disabled={stationBusy}
+											onchange={(event) => changeMemberRole(member.accountId, (event.currentTarget as HTMLSelectElement).value)}
+										>
+											<option value="member">Member</option>
+											<option value="admin">Admin</option>
+										</select>
+									{:else}
+										<span class="station__badge">{roleLabel(member.role)}</span>
+									{/if}
+									{#if stationView.canManage && member.role !== 'owner' && member.accountId !== data.user?.id && (member.role === 'member' || stationView.station.role === 'owner')}
+										{#if confirmRemove === member.accountId}
+											<button type="button" class="btn btn--danger station__action" disabled={stationBusy} onclick={() => removeStationMember(member.accountId)}>Confirm remove</button>
+											<button type="button" class="btn btn--ghost station__action" onclick={() => (confirmRemove = null)}>Keep</button>
+										{:else}
+											<button type="button" class="btn btn--ghost station__action" disabled={stationBusy} onclick={() => (confirmRemove = member.accountId)}>Remove</button>
+										{/if}
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					</div>
+
+					{#if stationView.canManage}
+						<form class="station__invite" onsubmit={createStationInvite}>
+							<div class="settings__section-title">Invite someone</div>
+							<p class="settings__section-copy">Make a link and send it to them yourself. Each link works once, for 7 days.</p>
+							<div class="station__invite__row">
+								<div class="field">
+									<label class="field__label" for="invite-label">Who is it for? (optional)</label>
+									<input id="invite-label" class="field__input" type="text" maxlength="80" placeholder="Sam, night desk" bind:value={inviteLabel} />
+								</div>
+								{#if stationView.station.role === 'owner'}
+									<div class="field">
+										<label class="field__label" for="invite-role">Role</label>
+										<select id="invite-role" class="field__input" bind:value={inviteRole}>
+											<option value="member">Member</option>
+											<option value="admin">Admin</option>
+										</select>
+									</div>
+								{/if}
+								<button type="submit" class="btn btn--primary" disabled={stationBusy}>Create invite link</button>
+							</div>
+							{#if inviteLink}
+								<div class="station__link">
+									<input class="field__input" type="text" readonly value={inviteLink} aria-label="Invite link" onfocus={(event) => (event.currentTarget as HTMLInputElement).select()} />
+									<button type="button" class="btn btn--ghost" onclick={copyInviteLink}>{inviteCopied ? 'Copied' : 'Copy link'}</button>
+								</div>
+								<p class="field__hint">This link is shown only once. Anyone who has it can join, so send it only to the person it is for.</p>
+							{/if}
+						</form>
+
+						{#if stationView.invites.length}
+							<div>
+								<div class="settings__section-title">Open invite links</div>
+								<ul class="station__members" aria-label="Open invite links">
+									{#each stationView.invites as invite (invite.id)}
+										<li class="station__member">
+											<div class="station__member__text">
+												<span class="station__member__name">{invite.label || 'Invite link'}</span>
+												<span class="station__member__email">{roleLabel(invite.role)} · {expiresIn(invite.expiresAt)}{invite.createdByName ? ` · made by ${invite.createdByName}` : ''}</span>
+											</div>
+											<button type="button" class="btn btn--ghost station__action" disabled={stationBusy} onclick={() => cancelInvite(invite.id)}>Cancel link</button>
+										</li>
+									{/each}
+								</ul>
+							</div>
+						{/if}
+					{/if}
+
+					{#if !stationView.station.isPersonal}
+						<div class="station__leave">
+							{#if confirmLeave}
+								<p class="settings__section-copy">You'll go back to your own station. Your chats stay with you.</p>
+								<button type="button" class="btn btn--danger" disabled={stationBusy} onclick={leaveCurrentStation}>Leave {stationView.station.name}</button>
+								<button type="button" class="btn btn--ghost" onclick={() => (confirmLeave = false)}>Stay</button>
+							{:else}
+								<button type="button" class="btn btn--ghost" onclick={() => (confirmLeave = true)}>Leave station</button>
+							{/if}
+						</div>
+					{/if}
+
+					{#if stationMsg}
+						<div class="settings__msg {stationMsg.kind === 'ok' ? 'settings__ok' : 'field__error'}" role={stationMsg.kind === 'ok' ? 'status' : 'alert'}>
+							{stationMsg.text}
+						</div>
+					{/if}
+				</div>
+			</section>
+		{/if}
+
+			<section class="settings__group" style:--i={2} aria-labelledby="settings-newsroom">
 				<div class="settings__group__head">
 					<h2 id="settings-newsroom" class="settings__group__title">Newsroom</h2>
-					<p class="settings__group__copy">Set the local context used for current reporting.</p>
+					<p class="settings__group__copy">
+						{#if stationIsShared}Shared by everyone in {stationView?.station.name}. {/if}Set the local context used for current reporting.
+					</p>
 				</div>
 				<div class="settings__section-body">
 					<form class="settings__form newsroom-form" onsubmit={submitNewsroomProfile}>
+						{#if !canEditNewsroom}
+							<p class="settings__section-copy field--wide">Only the station owner or an admin can change these.</p>
+						{/if}
+						<fieldset class="newsroom-form__fields" disabled={!canEditNewsroom}>
 						<div class="field">
 							<label class="field__label" for="newsroom-timezone">Timezone</label>
 							<input
@@ -392,12 +658,15 @@
 							></textarea>
 							<p class="field__hint">One per line, up to 30. Threads from the last 7 days are added automatically.</p>
 						</div>
+						</fieldset>
+						{#if canEditNewsroom}
 						<div class="settings__form-actions">
 							<button type="submit" class="btn btn--primary settings__submit" disabled={newsroomBusy} aria-busy={newsroomBusy}>
 								{#if newsroomBusy}<span class="settings__spinner" aria-hidden="true"></span>{/if}
 								{newsroomBusy ? 'Saving…' : 'Save newsroom context'}
 							</button>
 						</div>
+						{/if}
 						{#if newsroomMsg}
 							<div class="settings__msg {newsroomMsg.kind === 'ok' ? 'settings__ok' : 'field__error'}" role={newsroomMsg.kind === 'ok' ? 'status' : 'alert'}>
 								{newsroomMsg.text}
@@ -407,7 +676,7 @@
 				</div>
 			</section>
 
-			<section class="settings__group settings__group--half" style:--i={2} aria-labelledby="settings-data">
+			<section class="settings__group settings__group--half" style:--i={3} aria-labelledby="settings-data">
 			<div class="settings__group__head">
 				<h2 id="settings-data" class="settings__group__title">Data</h2>
 				<p class="settings__group__copy">Keep a copy of your conversations.</p>
@@ -423,7 +692,7 @@
 			</div>
 		</section>
 
-		<section class="settings__group settings__group--half" style:--i={3} aria-labelledby="settings-session">
+		<section class="settings__group settings__group--half" style:--i={4} aria-labelledby="settings-session">
 			<div class="settings__group__head">
 				<h2 id="settings-session" class="settings__group__title">Sessions</h2>
 				<p class="settings__group__copy">End the current browser session.</p>
@@ -439,7 +708,7 @@
 			</div>
 		</section>
 
-		<section class="settings__group" style:--i={4} aria-labelledby="settings-security">
+		<section class="settings__group" style:--i={5} aria-labelledby="settings-security">
 			<div class="settings__group__head">
 				<h2 id="settings-security" class="settings__group__title">Security</h2>
 				<p class="settings__group__copy">Update the password for this account.</p>
@@ -496,7 +765,7 @@
 			</div>
 		</section>
 
-		<section class="settings__group settings__group--danger" style:--i={5} aria-labelledby="settings-danger">
+		<section class="settings__group settings__group--danger" style:--i={6} aria-labelledby="settings-danger">
 			<div class="settings__group__head">
 				<h2 id="settings-danger" class="settings__group__title">Danger zone</h2>
 				<p class="settings__group__copy">Destructive actions require confirmation.</p>
@@ -1105,5 +1374,98 @@
 			grid-template-columns: minmax(0, 1fr);
 			margin-top: 10px;
 		}
+	}
+	/* ---- Station ---- */
+	.newsroom-form__fields {
+		display: contents;
+		border: 0;
+		margin: 0;
+		padding: 0;
+		min-width: 0;
+	}
+	.station {
+		display: flex;
+		flex-direction: column;
+		gap: 18px;
+	}
+	.station__name,
+	.station__invite__row,
+	.station__link {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 10px;
+	}
+	.station__name .field,
+	.station__invite__row .field {
+		flex: 1 1 200px;
+		margin: 0;
+	}
+	.station__link {
+		margin-top: 12px;
+	}
+	.station__invite__row .field:has(select) {
+		flex: 0 1 160px;
+	}
+	.station__invite .field__hint {
+		margin-top: 6px;
+		color: var(--fg-2);
+	}
+	.station__link .field__input {
+		flex: 1 1 280px;
+		font-family: var(--font-mono, monospace);
+		font-size: 13px;
+	}
+	.station__members {
+		list-style: none;
+		margin: 8px 0 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		border: 1px solid var(--border-soft);
+		border-radius: var(--radius-md, 8px);
+	}
+	.station__member {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 10px;
+		padding: 10px 12px;
+	}
+	.station__member + .station__member {
+		border-top: 1px solid var(--border-soft);
+	}
+	.station__member__text {
+		display: flex;
+		flex-direction: column;
+		flex: 1 1 200px;
+		min-width: 0;
+	}
+	.station__member__name {
+		font-weight: 600;
+	}
+	.station__member__email {
+		color: var(--fg-2);
+		font-size: 13px;
+		overflow-wrap: anywhere;
+	}
+	.station__badge {
+		font-size: 12px;
+		padding: 2px 8px;
+		border-radius: 999px;
+		background: var(--bg-raised);
+	}
+	.station__role {
+		width: auto;
+		min-height: 36px;
+	}
+	.station__action {
+		min-height: 36px;
+	}
+	.station__leave {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px;
 	}
 </style>

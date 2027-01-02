@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '$lib/styles/auth.css';
+	import { page } from '$app/state';
 	let { data, form } = $props<{
 		data: Record<string, never>;
 		form?: { error?: string; message?: string; name?: string; email?: string };
@@ -9,6 +10,8 @@
 		nameInput?.focus();
 	});
 	let submitting = $state(false);
+	const next = $derived(page.url.searchParams.get('next') ?? '/');
+	const joining = $derived(next.startsWith('/join/'));
 </script>
 
 <svelte:window onpageshow={() => (submitting = false)} />
@@ -22,8 +25,14 @@
 		<div class="card__eyebrow">NewsCraft · Create account</div>
 		<h1 class="card__title">Create your account.</h1>
 		<p class="card__copy" id="signup-note">
-			Find story options, develop reporting angles, and draft copy with sources to review.
+			{#if joining}
+				Create your account, then you can join the station that invited you.
+			{:else}
+				Find story options, develop reporting angles, and draft copy with sources to review.
+			{/if}
 		</p>
+
+		<input type="hidden" name="next" value={next} />
 
 		<div class="field">
 			<label class="field__label" for="name">Full name</label>
@@ -85,7 +94,7 @@
 			Create account
 		</button>
 
-		<a class="auth-link" href="/login">Already have an account? Sign in</a>
+		<a class="auth-link" href={next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`}>Already have an account? Sign in</a>
 
 		{#if form?.error}
 			<div class="field__error" role="alert" aria-live="assertive">{form.error}</div>

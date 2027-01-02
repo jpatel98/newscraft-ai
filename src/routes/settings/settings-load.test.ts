@@ -9,6 +9,7 @@ const { listAccounts, ensureDefaultOrganizationForAccount, getNewsroomProfile } 
 vi.mock('$lib/server/db/accounts', () => ({ listAccounts }));
 vi.mock('$lib/server/db', () => ({ ensureDefaultOrganizationForAccount }));
 vi.mock('$lib/server/documents/profiles', () => ({ getNewsroomProfile }));
+vi.mock('$lib/server/station-view', () => ({ loadStationView: vi.fn(async () => null) }));
 
 import { load } from './+page.server';
 

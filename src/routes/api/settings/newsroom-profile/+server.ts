@@ -2,6 +2,7 @@ import { error, json, type RequestHandler } from '@sveltejs/kit';
 import { ensureDefaultOrganizationForAccount } from '$lib/server/db';
 import { getNewsroomProfile, upsertNewsroomProfile } from '$lib/server/documents/profiles';
 import { DocumentError } from '$lib/server/documents/errors';
+import { requireProfileEditor, StationError } from '$lib/server/db/stations';
 
 const DEFAULT_PROFILE = {
 	timezone: 'America/Toronto',
@@ -55,7 +56,8 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
 	}
 	const value = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
 	try {
-		const orgId = await ensureDefaultOrganizationForAccount(locals.user.id);
+		// Shared by the whole station, so only its owner and admins change it.
+		const { id: orgId } = await requireProfileEditor(locals.user.id);
 		const profile = await upsertNewsroomProfile(orgId, {
 			timezone: value.timezone,
 			homeMarket: value.homeMarket,
@@ -70,6 +72,7 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
 		return json({ profile: publicProfile(profile) }, { headers: { 'Cache-Control': 'no-store' } });
 	} catch (cause) {
 		if (cause instanceof DocumentError) throw error(cause.status, cause.message);
+		if (cause instanceof StationError) throw error(cause.status, cause.message);
 		throw error(503, 'Newsroom context could not be saved right now.');
 	}
 };

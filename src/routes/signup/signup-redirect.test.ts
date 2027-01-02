@@ -19,5 +19,10 @@ describe('provider-independent signup', () => {
         auth.signUp.mockResolvedValue(true);
         await expect(actions.default(event())).rejects.toMatchObject({ status: 303, location: '/' });
     });
+    it('returns to a same-site page such as an invite link after signing up', async () => {
+        auth.signUp.mockResolvedValue(true);
+        await expect(actions.default(event({ next: '/join/abc' }))).rejects.toMatchObject({ status: 303, location: '/join/abc' });
+        await expect(actions.default(event({ next: '//evil.example' }))).rejects.toMatchObject({ status: 303, location: '/' });
+    });
     it('redirects an authenticated account home', async () => { await expect(load({ locals: { user: { id: 'account' } } } as any)).rejects.toMatchObject({ status: 303, location: '/' }); });
 });

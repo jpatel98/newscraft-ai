@@ -23,7 +23,7 @@ const ids = {
 	conversation: id('conversation'), user: id('user-message'), answer: id('answer'), partial: id('partial'),
 	project: id('project'), projectDocument: id('project-document'), finding: id('finding'), analysis: id('analysis'),
 	transcript: id('transcript'), document: id('document'), claim: id('claim'), run: id('run'),
-	artifact: id('artifact'), revision: id('revision'), asset: id('asset'), job: id('job'), report: id('report')
+	artifact: id('artifact'), revision: id('revision'), asset: id('asset'), job: id('job'), report: id('report'), invite: id('invite')
 };
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -94,7 +94,12 @@ const PROBES: Probe[] = [
 	{ route: 'agent/reports/[id]', method: 'GET', url: `/api/agent/reports/${ids.report}` },
 	{ route: 'agent/skills/[slug]', method: 'GET', url: '/api/agent/skills/anything' },
 	{ route: 'settings/accounts/[id]', method: 'DELETE', url: '/api/settings/accounts/OWNER', expected: [403] },
-	{ route: 'settings/accounts/[id]/setup-link', method: 'POST', url: '/api/settings/accounts/OWNER/setup-link', data: {}, expected: [403] }
+	{ route: 'settings/accounts/[id]/setup-link', method: 'POST', url: '/api/settings/accounts/OWNER/setup-link', data: {}, expected: [403] },
+	// Each account owns its own station, so the owner's invite and the owner
+	// as a member are simply not there for the intruder.
+	{ route: 'settings/station/invites/[id]', method: 'DELETE', url: '/api/settings/station/invites/INVITE' },
+	{ route: 'settings/station/members/[accountId]', method: 'PATCH', url: '/api/settings/station/members/OWNER', data: { role: 'admin' } },
+	{ route: 'settings/station/members/[accountId]', method: 'DELETE', url: '/api/settings/station/members/OWNER' }
 ];
 
 async function signUp(name: string): Promise<{ api: APIRequestContext; accountId: string }> {
@@ -135,6 +140,7 @@ async function seedOwner(owner: string) {
 	await sql`INSERT INTO artifact_assets (id, revision_id, role, object_key, object_version, mime_type, size_bytes, checksum_sha256, created_at, verified_at) VALUES (${ids.asset}, ${ids.revision}, 'source', ${ids.asset}, '1', 'text/markdown', 10, ${HASH}, 1, 1)`;
 	await sql`INSERT INTO missions (id, account_id, org_id, name, prompt, schedule, backend_job_id, created_at, updated_at) VALUES (${ids.job}, ${owner}, ${org}, ${text}, ${text}, 'daily', ${ids.job}, 1, 1)`;
 	await sql`INSERT INTO agent_jobs (id, account_id, org_id, state, created_at, updated_at) VALUES (${ids.job}, ${owner}, ${org}, 'queued', 1, 1)`;
+	await sql`INSERT INTO organization_invites (id, org_id, token_hash, role, label, created_by, created_at, expires_at) VALUES (${ids.invite}, ${org}, ${HASH}, 'member', ${text}, ${owner}, 1, ${Date.now() + 3_600_000})`;
 	await sql`INSERT INTO mission_reports (id, mission_id, mission_name, account_id, org_id, filename, file_path_display, response_markdown, preview, created_at, updated_at) VALUES (${ids.report}, ${ids.job}, ${text}, ${owner}, ${org}, 'f', 'f', ${text}, ${text}, 1, 1)`;
 }
 
@@ -199,17 +205,21 @@ test('the owner can read their own work, so a refusal below means something', as
 test('another account cannot read or change any of it by id', async () => {
 	const before = await ownerSnapshot(owner.accountId);
 	for (const probe of PROBES) {
-		const url = probe.url.replace('OWNER', owner.accountId);
+		const url = probe.url.replace('OWNER', owner.accountId).replace('INVITE', ids.invite);
 		const response = await intruder.api.fetch(url, { method: probe.method, data: probe.data });
 		const label = `${probe.method} ${probe.route}`;
 		expect.soft(probe.expected ?? [404], label).toContain(response.status());
 		expect.soft(await response.text(), label).not.toContain(CANARY);
 	}
 	expect(await ownerSnapshot(owner.accountId)).toEqual(before);
+	const [invite] = await sql`SELECT revoked_at FROM organization_invites WHERE id = ${ids.invite}`;
+	expect(invite.revoked_at).toBeNull();
+	const members = await sql`SELECT account_id, role FROM organization_members WHERE org_id = ${`org_${owner.accountId}`}`;
+	expect(members.map((m) => [m.account_id, m.role])).toEqual([[owner.accountId, 'owner']]);
 });
 
 test('lists, search, export and pages never mention another account', async () => {
-	for (const url of ['/', '/projects', '/transcriptions', '/settings', '/api/projects', '/api/transcriptions', '/api/agent/board', '/api/settings/export', `/c/${ids.conversation}`, `/c/${ids.conversation}/project`, `/projects/${ids.project}`, `/transcriptions/${ids.transcript}`]) {
+	for (const url of ['/', '/projects', '/transcriptions', '/settings', '/api/projects', '/api/transcriptions', '/api/agent/board', '/api/settings/export', '/api/settings/station', `/c/${ids.conversation}`, `/c/${ids.conversation}/project`, `/projects/${ids.project}`, `/transcriptions/${ids.transcript}`]) {
 		const body = await (await intruder.api.get(url)).text();
 		expect.soft(body, url).not.toContain(CANARY);
 		expect.soft(body, url).not.toContain(`owner-${run}@example.test`);
@@ -240,7 +250,7 @@ test('a chat cannot borrow another account\'s chat, folder, transcript or PDF', 
 test('signed-out visitors get the sign-in page, not data', async () => {
 	const anonymous = await playwrightRequest.newContext({ baseURL: ORIGIN, extraHTTPHeaders: { origin: ORIGIN } });
 	for (const probe of PROBES) {
-		const response = await anonymous.fetch(probe.url, { method: probe.method, data: probe.data, maxRedirects: 0 });
+		const response = await anonymous.fetch(probe.url.replace('INVITE', ids.invite), { method: probe.method, data: probe.data, maxRedirects: 0 });
 		expect.soft(response.status(), `${probe.method} ${probe.route}`).toBe(303);
 		expect.soft(response.headers().location, probe.route).toContain('/login');
 	}
